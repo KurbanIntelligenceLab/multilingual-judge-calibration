@@ -1,4 +1,4 @@
-# Project explainer
+# Earlier study of language-conditioned rank reversal
 
 The paper asks how localized judging inputs affect an agentic code evaluator when
 the code is identical. A score can control a quality gate; language-conditioned
@@ -68,6 +68,6 @@ balanced-panel assumptions do not establish incomplete-panel identification or
 unseen-language transfer. Existing matrices support recomputation; original
 provider state and exact LaBSE embedding replay are not fully preserved.
 
-Start with [the paper](../paper/main.pdf), [reproduction instructions](REPRODUCE.md),
-and [the release audit](RELEASE_AUDIT.md). The repository contains this same
-preprint study's current manuscript revision.
+See the [earlier manuscript](../paper/main.pdf) and [reproduction instructions](REPRODUCE.md).
+The [follow-up study](../reproducibility/README.md) tests how calibration transfers
+to later judgments and new code.

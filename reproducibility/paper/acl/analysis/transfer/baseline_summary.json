@@ -1,0 +1,232 @@
+{
+  "protocol": {
+    "source": "paper/analysis/task_level_scores.csv",
+    "input_rows": 2640,
+    "tasks": 55,
+    "languages": [
+      "Arabic",
+      "Chinese",
+      "English",
+      "Hindi",
+      "Japanese",
+      "Spanish",
+      "Swahili",
+      "Turkish"
+    ],
+    "judges": [
+      "DeepSeek",
+      "GPT-4o",
+      "GPT-5.4",
+      "Gemini",
+      "Qwen",
+      "Sonnet"
+    ],
+    "bootstrap_replicates": 1000,
+    "seed": 7,
+    "resampling": "55 task IDs sampled with replacement; all 8 languages x 6 judges retained; evaluate omitted tasks",
+    "rng_reproduction": "After each task draw, consume one rng.permutation(6) per language, matching the canonical Random control's RNG use before the next draw",
+    "gate": ">25 satisfaction percentage; evaluator-wise max-minus-min pass-rate across languages; averaged across evaluators",
+    "kendall": "Mean pairwise Kendall tau-b across the 28 language pairs for evaluator severity rankings",
+    "projected_interaction_rank": 35,
+    "providers_called": false
+  },
+  "methods": {
+    "Raw": {
+      "mean_pairwise_tau": {
+        "mean": 0.650272648226658,
+        "ci95_percentile": [
+          0.6095238095238095,
+          0.7142857142857141
+        ]
+      },
+      "gate25_spread_pp": {
+        "mean": 30.559269051407995,
+        "ci95_percentile": [
+          25.694444444444446,
+          35.294117647058826
+        ]
+      }
+    },
+    "CBC": {
+      "mean_pairwise_tau": {
+        "mean": 0.902304761904762,
+        "ci95_percentile": [
+          0.7952380952380952,
+          0.9674999999999991
+        ]
+      },
+      "gate25_spread_pp": {
+        "mean": 21.77965832145043,
+        "ci95_percentile": [
+          16.666666666666664,
+          27.083333333333332
+        ]
+      },
+      "mean_lambda": 1.0,
+      "lambda_ci95_percentile": [
+        1.0,
+        1.0
+      ]
+    },
+    "Matched EB": {
+      "mean_pairwise_tau": {
+        "mean": 0.9023714285714286,
+        "ci95_percentile": [
+          0.7998809523809522,
+          0.9999999999999999
+        ]
+      },
+      "gate25_spread_pp": {
+        "mean": 22.525471257756333,
+        "ci95_percentile": [
+          17.45941558441558,
+          28.431372549019606
+        ]
+      },
+      "mean_lambda": 0.9504840016037692,
+      "lambda_ci95_percentile": [
+        0.9365616035024088,
+        0.9613397210343764
+      ]
+    },
+    "Crossed RE (precision-weighted)": {
+      "mean_pairwise_tau": {
+        "mean": 0.9026857142857143,
+        "ci95_percentile": [
+          0.7998809523809522,
+          0.9999999999999999
+        ]
+      },
+      "gate25_spread_pp": {
+        "mean": 22.39220404957154,
+        "ci95_percentile": [
+          17.390549516908212,
+          27.77777777777778
+        ]
+      },
+      "mean_lambda": 0.9608755750971105,
+      "lambda_ci95_percentile": [
+        0.9515083855188394,
+        0.9682196254330431
+      ]
+    }
+  },
+  "paired_differences_vs_raw": {
+    "CBC": {
+      "mean_pairwise_tau_minus_raw": {
+        "mean": 0.2520321136781037,
+        "ci95_percentile": [
+          0.15714285714285703,
+          0.3380952380952381
+        ]
+      },
+      "gate25_spread_pp_minus_raw": {
+        "mean": -8.779610729957563,
+        "ci95_percentile": [
+          -13.891666666666671,
+          -3.701690821256032
+        ]
+      }
+    },
+    "Matched EB": {
+      "mean_pairwise_tau_minus_raw": {
+        "mean": 0.25209878034477035,
+        "ci95_percentile": [
+          0.15714285714285725,
+          0.338095238095238
+        ]
+      },
+      "gate25_spread_pp_minus_raw": {
+        "mean": -8.03379779365166,
+        "ci95_percentile": [
+          -12.880892255892263,
+          -3.174603174603174
+        ]
+      }
+    },
+    "Crossed RE (precision-weighted)": {
+      "mean_pairwise_tau_minus_raw": {
+        "mean": 0.25241306605905606,
+        "ci95_percentile": [
+          0.15714285714285725,
+          0.3380952380952381
+        ]
+      },
+      "gate25_spread_pp_minus_raw": {
+        "mean": -8.167065001836454,
+        "ci95_percentile": [
+          -12.964975845410637,
+          -3.1746031746031704
+        ]
+      }
+    }
+  },
+  "paired_differences_vs_cbc": {
+    "Matched EB": {
+      "mean_pairwise_tau_minus_cbc": {
+        "mean": 6.666666666666377e-05,
+        "ci95_percentile": [
+          -0.03333333333333355,
+          0.03333333333333355
+        ]
+      },
+      "gate25_spread_pp_minus_cbc": {
+        "mean": 0.7458129363059032,
+        "ci95_percentile": [
+          -1.5873015873015783,
+          3.9215686274509807
+        ]
+      }
+    },
+    "Crossed RE (precision-weighted)": {
+      "mean_pairwise_tau_minus_cbc": {
+        "mean": 0.00038095238095237825,
+        "ci95_percentile": [
+          -0.03333333333333344,
+          0.03333333333333344
+        ]
+      },
+      "gate25_spread_pp_minus_cbc": {
+        "mean": 0.6125457281211084,
+        "ci95_percentile": [
+          -1.195436507936507,
+          3.5727225672877814
+        ]
+      }
+    }
+  },
+  "validation_against_released_replicates": {
+    "reference": "paper/analysis/calibration_bootstrap_replicates.csv",
+    "comparison": {
+      "Raw": {
+        "n_replicates": 1000,
+        "n_eval_task_counts_matching": 1000,
+        "all_eval_task_counts_match": true,
+        "n_tau_differences_over_1e-12": 2,
+        "max_abs_tau_difference": 0.010148403707010756,
+        "mean_abs_tau_difference": 1.0943015332109395e-05
+      },
+      "CBC": {
+        "n_replicates": 1000,
+        "n_eval_task_counts_matching": 1000,
+        "all_eval_task_counts_match": true,
+        "n_tau_differences_over_1e-12": 0,
+        "max_abs_tau_difference": 4.440892098500626e-16,
+        "mean_abs_tau_difference": 6.017408793468349e-17
+      }
+    },
+    "note": "Rank means are rounded to nine decimals for numerical ties. Differences from the historic unrounded calculations are counted above."
+  },
+  "variance_component_estimators": {
+    "matched_eb": {
+      "formula": "s2=SSE_w/[r*(W-sum(w^2)/W)]; noise=s2*sum(w^2)/W^2; lambda=max(0,1-noise/(||beta||^2/r))",
+      "interpretation": "effective-N weighted empirical-Bayes scalar shrinkage of the same double-centered CBC interaction"
+    },
+    "crossed_re": {
+      "model": "after projection onto the 35-dim language-by-judge contrast subspace, q_t=theta+epsilon_t; theta~N(0,tau^2 I); epsilon_t~N(0,sigma^2/w_t I)",
+      "formula": "REML residual scale sigma2=SSE_w/[r*(m-1)]; noise=sigma2/W; tau2=max(0,||beta||^2/r-noise); BLUP lambda=tau2/(tau2+noise)",
+      "interpretation": "precision-weighted crossed random interaction BLUP with REML residual scale and a nonnegative moment estimate for interaction variance; task random intercept and fixed language/judge main effects vanish under double-centering",
+      "limits": "Working inverse-frequency residual variance assumes bootstrap frequency weights act as precisions; it is a sensitivity baseline, not a uniquely identified generative model. No task-specific language-by-judge random slope is estimated."
+    }
+  }
+}

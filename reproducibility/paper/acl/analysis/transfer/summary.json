@@ -1,0 +1,446 @@
+{
+  "title": "Task-cluster bootstrap for frozen CBC offsets on saved MetaGPT reruns",
+  "source_files": {
+    "reruns": "paper/analysis/archive/results/replication_scores.csv",
+    "original_full_panel": "paper/analysis/task_level_scores.csv",
+    "original_metagpt_runs": "paper/analysis/run_level_scores.csv"
+  },
+  "panel": {
+    "tasks": [
+      "06_Sentiment_Analysis_SVM_Sentiment140_ML",
+      "08_Robot_Control_PPO_PyBullet_RL",
+      "16_Credit_Scoring_DecisionTree_GermanCredit_ML",
+      "23_Wine_Quality_Prediction_DecisionTree_WineQuality_ML",
+      "24_Diabetes_Prediction_LogisticRegression_PimaIndians_ML",
+      "41_Stock_Classification_KNN_YahooFinance_ML",
+      "45_Product_Recommendation_MatrixFactorization_AmazonReviews_ML",
+      "49_Explainable_AI_LIME_Titanic_ML",
+      "51_Devin_AI_Software_Engineer_Plants_Secret_Messages_in_Images",
+      "55_SQLite_Database_Viewer_and_Analyzer_App"
+    ],
+    "n_tasks": 10,
+    "languages": [
+      "Arabic",
+      "Chinese",
+      "English",
+      "Hindi",
+      "Japanese",
+      "Spanish",
+      "Swahili",
+      "Turkish"
+    ],
+    "evaluators": [
+      "DeepSeek",
+      "GPT-4o",
+      "GPT-5.4",
+      "Gemini",
+      "Qwen",
+      "Sonnet"
+    ],
+    "n_repeats": 3,
+    "scores_per_repeat": 480,
+    "scores_total": 1440
+  },
+  "offset_fits": {
+    "full_panel_frozen": {
+      "source": "task_level_scores.csv, framework-averaged original panel",
+      "n_source_tasks": 55,
+      "overlap_tasks": [
+        "06_Sentiment_Analysis_SVM_Sentiment140_ML",
+        "08_Robot_Control_PPO_PyBullet_RL",
+        "16_Credit_Scoring_DecisionTree_GermanCredit_ML",
+        "23_Wine_Quality_Prediction_DecisionTree_WineQuality_ML",
+        "24_Diabetes_Prediction_LogisticRegression_PimaIndians_ML",
+        "41_Stock_Classification_KNN_YahooFinance_ML",
+        "45_Product_Recommendation_MatrixFactorization_AmazonReviews_ML",
+        "49_Explainable_AI_LIME_Titanic_ML",
+        "51_Devin_AI_Software_Engineer_Plants_Secret_Messages_in_Images",
+        "55_SQLite_Database_Viewer_and_Analyzer_App"
+      ],
+      "n_overlapping_tasks": 10,
+      "overlap_fraction": 0.18181818181818182,
+      "overlap_note": "All ten rerun task identities occur in the 55-task full-panel offset fit, so this transfer score is not an independent holdout.",
+      "beta_by_language_evaluator": {
+        "DeepSeek": {
+          "Arabic": -5.653263788680455,
+          "Chinese": 2.908224106140775,
+          "English": 0.4545604858104859,
+          "Hindi": 0.3480188792688814,
+          "Japanese": -1.013172398589063,
+          "Spanish": 4.774465889049221,
+          "Swahili": -1.2146314333814345,
+          "Turkish": -0.6042017396184001
+        },
+        "GPT-4o": {
+          "Arabic": -6.474632235048901,
+          "Chinese": 9.31821689113356,
+          "English": 11.842427248677254,
+          "Hindi": 5.558396464646474,
+          "Japanese": -1.5509910614077285,
+          "Spanish": -20.605825116241785,
+          "Swahili": -3.641579485329487,
+          "Turkish": 5.553987293570636
+        },
+        "GPT-5.4": {
+          "Arabic": 2.0302378948212265,
+          "Chinese": -6.809909611992946,
+          "English": -7.443948412698411,
+          "Hindi": 1.1765422077922096,
+          "Japanese": -6.372479757896425,
+          "Spanish": 6.988511103094439,
+          "Swahili": 8.388062169312168,
+          "Turkish": 2.0429844075677437
+        },
+        "Gemini": {
+          "Arabic": 9.30798561006894,
+          "Chinese": -5.175981040564373,
+          "English": -7.359803391053397,
+          "Hindi": 5.061312530062526,
+          "Japanese": 2.025037077120409,
+          "Spanish": 2.50387305595639,
+          "Swahili": -1.999894781144782,
+          "Turkish": -4.3625290604457305
+        },
+        "Qwen": {
+          "Arabic": 1.179047418630752,
+          "Chinese": 1.0320216049382722,
+          "English": -0.09696669071668751,
+          "Hindi": -4.775177368927366,
+          "Japanese": 2.852087341670675,
+          "Spanish": 1.951894941478276,
+          "Swahili": -0.6964135401635403,
+          "Turkish": -1.4464937069103705
+        },
+        "Sonnet": {
+          "Arabic": -0.3893748997915658,
+          "Chinese": -1.2725719496552834,
+          "English": 2.6037307599807598,
+          "Hindi": -7.369092712842711,
+          "Japanese": 4.059518799102133,
+          "Spanish": 4.387080126663459,
+          "Swahili": -0.8355429292929308,
+          "Turkish": -1.1837471941638604
+        }
+      }
+    },
+    "disjoint_45_meta_frozen": {
+      "source": "run_level_scores.csv filtered to framework=MetaGPT, excluding all ten rerun tasks",
+      "n_source_tasks": 45,
+      "overlap_tasks": [],
+      "n_overlapping_tasks": 0,
+      "beta_by_language_evaluator": {
+        "DeepSeek": {
+          "Arabic": -4.587944591416814,
+          "Chinese": 4.201150058788951,
+          "English": -1.3458810993533241,
+          "Hindi": 0.1752829218107017,
+          "Japanese": -1.6708370076425645,
+          "Spanish": 2.4880401234567877,
+          "Swahili": -0.011812904174011152,
+          "Turkish": 0.7520024985302811
+        },
+        "GPT-4o": {
+          "Arabic": -5.550356407995299,
+          "Chinese": 7.90187757201646,
+          "English": 11.571777630805403,
+          "Hindi": 6.674070399764837,
+          "Japanese": -1.558292915931812,
+          "Spanish": -18.626929012345688,
+          "Swahili": -3.41690549676661,
+          "Turkish": 3.0047582304526728
+        },
+        "GPT-5.4": {
+          "Arabic": -0.27180702527924794,
+          "Chinese": -6.570013962375075,
+          "English": -7.710519547325102,
+          "Hindi": 1.702178865373309,
+          "Japanese": -5.37586346266902,
+          "Spanish": 6.893242945326275,
+          "Swahili": 7.079456937095827,
+          "Turkish": 4.2533252498530345
+        },
+        "Gemini": {
+          "Arabic": 8.789149764844211,
+          "Chinese": -4.707469870664312,
+          "English": -6.414113021751906,
+          "Hindi": 4.352200911228692,
+          "Japanese": 0.039590681951796824,
+          "Spanish": 3.6049933862433896,
+          "Swahili": -0.8684046149323876,
+          "Turkish": -4.795947236919453
+        },
+        "Qwen": {
+          "Arabic": 1.7434046149323912,
+          "Chinese": 0.8772964432686656,
+          "English": -0.6547435332157576,
+          "Hindi": -5.309946355085245,
+          "Japanese": 3.6490483539094605,
+          "Spanish": 2.2400242504409142,
+          "Swahili": -0.9952785126396222,
+          "Turkish": -1.549805261610814
+        },
+        "Sonnet": {
+          "Arabic": -0.12244635508524837,
+          "Chinese": -1.7028402410346892,
+          "English": 4.553479570840679,
+          "Hindi": -7.593786743092302,
+          "Japanese": 4.916354350382125,
+          "Spanish": 3.4006283068783034,
+          "Swahili": -1.7870554085831891,
+          "Turkish": -1.6643334803057002
+        }
+      }
+    }
+  },
+  "pooled_three_repeat_point_estimates": {
+    "raw_tau": 0.4238095238095238,
+    "full_panel_frozen_tau": 0.43809523809523804,
+    "disjoint45_frozen_tau": 0.47142857142857136,
+    "raw_gate25_spread_pp": 28.33333333333334,
+    "full_panel_frozen_gate25_spread_pp": 26.666666666666668,
+    "disjoint45_frozen_gate25_spread_pp": 25.0
+  },
+  "interaction_reproducibility": {
+    "source": "Original MetaGPT scores on the same ten task IDs",
+    "original_gpt4o_spanish_offset": -17.479166666666668,
+    "pooled_reruns": {
+      "spearman_rho": 0.4820885801128962,
+      "same_sign_cells": 35,
+      "total_cells": 48,
+      "gpt4o_spanish_offset": -7.71693121693121
+    },
+    "per_repeat": [
+      {
+        "spearman_rho": 0.4877333912288319,
+        "same_sign_cells": 34,
+        "total_cells": 48,
+        "gpt4o_spanish_offset": -9.208333333333336
+      },
+      {
+        "spearman_rho": 0.5377768128528007,
+        "same_sign_cells": 36,
+        "total_cells": 48,
+        "gpt4o_spanish_offset": -9.440476190476188
+      },
+      {
+        "spearman_rho": 0.37256764472156767,
+        "same_sign_cells": 32,
+        "total_cells": 48,
+        "gpt4o_spanish_offset": -4.501984126984128
+      }
+    ]
+  },
+  "repeat_point_estimates": [
+    {
+      "repeat": 0,
+      "n_tasks": 10,
+      "raw_tau": 0.3904761904761905,
+      "full_panel_frozen_tau": 0.4428571428571428,
+      "disjoint45_frozen_tau": 0.5047619047619047,
+      "raw_gate25_spread_pp": 36.66666666666667,
+      "full_panel_frozen_gate25_spread_pp": 35.0,
+      "disjoint45_frozen_gate25_spread_pp": 35.0
+    },
+    {
+      "repeat": 1,
+      "n_tasks": 10,
+      "raw_tau": 0.4666666666666667,
+      "full_panel_frozen_tau": 0.39999999999999997,
+      "disjoint45_frozen_tau": 0.3904761904761904,
+      "raw_gate25_spread_pp": 33.33333333333333,
+      "full_panel_frozen_gate25_spread_pp": 30.0,
+      "disjoint45_frozen_gate25_spread_pp": 30.0
+    },
+    {
+      "repeat": 2,
+      "n_tasks": 10,
+      "raw_tau": 0.4538441037967201,
+      "full_panel_frozen_tau": 0.4333333333333333,
+      "disjoint45_frozen_tau": 0.40952380952380946,
+      "raw_gate25_spread_pp": 35.0,
+      "full_panel_frozen_gate25_spread_pp": 35.0,
+      "disjoint45_frozen_gate25_spread_pp": 35.0
+    }
+  ],
+  "paired_task_bootstrap": {
+    "replicates": 10000,
+    "seed": 20261121,
+    "method": "Resample the ten shared task IDs with replacement. In each bootstrap draw, use the identical task sample for raw, full-panel-fixed, and disjoint-45-fixed scores and for each repeat. For pooled scores average each sampled task over its three repeats. Refitting is disabled and offset-estimation uncertainty is not included.",
+    "ci_type": "percentile 95% intervals, conditional on the frozen offsets",
+    "by_slice": {
+      "repeat_1": {
+        "raw_tau": [
+          0.11868156394708824,
+          0.5973697864445968
+        ],
+        "full_panel_frozen_tau": [
+          0.11904761904761903,
+          0.680952380952381
+        ],
+        "disjoint45_frozen_tau": [
+          0.09523809523809523,
+          0.7095238095238097
+        ],
+        "raw_gate25_spread_pp": [
+          31.666666666666664,
+          50.0
+        ],
+        "full_panel_frozen_gate25_spread_pp": [
+          31.666666666666664,
+          48.33333333333334
+        ],
+        "disjoint45_frozen_gate25_spread_pp": [
+          31.666666666666664,
+          48.33333333333334
+        ],
+        "full_panel_minus_raw_tau": [
+          -0.14430922063306015,
+          0.16077654032725486
+        ],
+        "disjoint45_minus_raw_tau": [
+          -0.12016491363925207,
+          0.17619047619047612
+        ],
+        "full_panel_minus_raw_gate_spread_pp": [
+          -8.333333333333329,
+          5.000000000000007
+        ],
+        "disjoint45_minus_raw_gate_spread_pp": [
+          -8.333333333333329,
+          5.000000000000007
+        ]
+      },
+      "repeat_2": {
+        "raw_tau": [
+          0.20623367497613704,
+          0.5845354912565407
+        ],
+        "full_panel_frozen_tau": [
+          0.1380952380952381,
+          0.7095238095238096
+        ],
+        "disjoint45_frozen_tau": [
+          0.1380952380952381,
+          0.7285714285714286
+        ],
+        "raw_gate25_spread_pp": [
+          25.0,
+          51.66666666666667
+        ],
+        "full_panel_frozen_gate25_spread_pp": [
+          20.0,
+          51.66666666666667
+        ],
+        "disjoint45_frozen_gate25_spread_pp": [
+          20.000000000000004,
+          51.66666666666667
+        ],
+        "full_panel_minus_raw_tau": [
+          -0.1693089071194944,
+          0.1680053341709959
+        ],
+        "disjoint45_minus_raw_tau": [
+          -0.16428553693458908,
+          0.18826579414048755
+        ],
+        "full_panel_minus_raw_gate_spread_pp": [
+          -10.000000000000007,
+          5.000000000000007
+        ],
+        "disjoint45_minus_raw_gate_spread_pp": [
+          -11.666666666666657,
+          5.0
+        ]
+      },
+      "repeat_3": {
+        "raw_tau": [
+          0.2147460560153811,
+          0.6428571428571429
+        ],
+        "full_panel_frozen_tau": [
+          0.13809523809523808,
+          0.6047619047619047
+        ],
+        "disjoint45_frozen_tau": [
+          0.1285714285714286,
+          0.6238095238095236
+        ],
+        "raw_gate25_spread_pp": [
+          26.666666666666668,
+          51.66666666666666
+        ],
+        "full_panel_frozen_gate25_spread_pp": [
+          25.0,
+          53.333333333333336
+        ],
+        "disjoint45_frozen_gate25_spread_pp": [
+          25.0,
+          53.333333333333336
+        ],
+        "full_panel_minus_raw_tau": [
+          -0.223510614304981,
+          0.08086091819186983
+        ],
+        "disjoint45_minus_raw_tau": [
+          -0.22826168460350185,
+          0.07995321360944488
+        ],
+        "full_panel_minus_raw_gate_spread_pp": [
+          -6.666666666666668,
+          6.666666666666657
+        ],
+        "disjoint45_minus_raw_gate_spread_pp": [
+          -6.666666666666671,
+          6.666666666666657
+        ]
+      },
+      "pooled_mean_of_three_repeats": {
+        "raw_tau": [
+          0.22380952380952382,
+          0.6650392627973645
+        ],
+        "full_panel_frozen_tau": [
+          0.16666666666666666,
+          0.7095238095238097
+        ],
+        "disjoint45_frozen_tau": [
+          0.16190476190476194,
+          0.7523809523809525
+        ],
+        "raw_gate25_spread_pp": [
+          15.0,
+          45.0
+        ],
+        "full_panel_frozen_gate25_spread_pp": [
+          18.333333333333332,
+          46.66666666666667
+        ],
+        "disjoint45_frozen_gate25_spread_pp": [
+          16.666666666666664,
+          46.666666666666664
+        ],
+        "full_panel_minus_raw_tau": [
+          -0.180952380952381,
+          0.13809523809523816
+        ],
+        "disjoint45_minus_raw_tau": [
+          -0.16721122545767705,
+          0.16666666666666674
+        ],
+        "full_panel_minus_raw_gate_spread_pp": [
+          -5.0,
+          10.0
+        ],
+        "disjoint45_minus_raw_gate_spread_pp": [
+          -6.666666666666671,
+          10.0
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "The full-panel frozen offsets were estimated using all 55 original task IDs, including all ten rerun tasks. Their apparent improvement is exposed to training-evaluation overlap.",
+    "Task-bootstrap intervals quantify task-sample uncertainty conditional on estimated offsets. They do not include offset-fit uncertainty or new-call provider variance.",
+    "The disjoint fit is independent by task ID but still compares original MetaGPT calls with later reruns on the same task set."
+  ]
+}

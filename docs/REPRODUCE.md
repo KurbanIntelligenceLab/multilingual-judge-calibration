@@ -1,4 +1,7 @@
-# Reproduce the current AAMAS release
+# Reproduce the earlier rank reversal study
+
+These instructions cover *Language-Conditioned Rank Reversal in Agentic LLM Judges*.
+The later code judge study has its own guide in `reproducibility/README.md`.
 
 ## Environment and commands
 

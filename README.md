@@ -1,183 +1,114 @@
-# Language-Conditioned Rank Reversal in Agentic LLM Judges
+# Does Calibration Make LLM Code Judges More Consistent Across Languages?
 
-Reproducibility repository for the AAMAS manuscript **Language-Conditioned Rank
-Reversal in Agentic LLM Judges**. It contains the manuscript, localized judge
-prompts, saved score matrices, replication records, and analysis code.
+A judge can pass code in one language and fail the same code in another. We test
+whether adjusting for a judge's relative leniency in each language reduces these
+disagreements. The answer depends on where the correction is applied.
 
-The study holds agent-produced code fixed while changing the language of judging
-inputs. It measures evaluator severity reversals and changes in quality-gate
-decisions, then evaluates label-free consensus-based calibration (CBC).
-**Greater consistency does not establish greater accuracy.**
+**[Reproduce the study](reproducibility/README.md)** · [Paired code tests](reproducibility/paper/acl/analysis/controlled/PAIRED.md) · [Decision diagnostics](reproducibility/paper/acl/analysis/controlled/DIAGNOSTICS.md) · [File guide](docs/FILES_RATIONALE.md)
 
-## Repository layout
+## What transferred?
 
-```text
-.
-├── paper/
-│   ├── main.tex, main.pdf          # Current AAMAS manuscript
-│   ├── references.bib             # Bibliography
-│   ├── figures/                   # TikZ overview and three data plots
-│   ├── code/analysis/             # CBC, numerical checks, ranking and anchor audits
-│   └── analysis/
-│       ├── task_level_scores.csv  # Canonical DevAI task means
-│       ├── run_level_scores.csv   # Framework-level saved scores
-│       └── aamas_2027/
-│           ├── data/              # Human labels, workspace hashes, preference panel
-│           └── results/           # Repeat scores, metadata, audits and diagnostics
-├── agent_as_a_judge/
-│   ├── languages.py               # Language and framework registry
-│   └── module/prompt/             # Copies of localized judge prompt sources
-├── scripts/                       # Analysis, figure and packaging entry points
-├── src/                           # Original standalone calibration utilities
-├── data/                          # Curated judgments and preference collection logs
-├── docs/                          # Reproduction, scope and disclosure documentation
-├── requirements.txt               # Pinned dependencies for saved-score analyses
-└── pyproject.toml                 # Package metadata and optional dependencies
-```
+Consensus-based calibration (CBC) subtracts an estimated judge-by-language effect.
+Conservative CBC requires a two-standard-error margin to reverse a decision and
+leaves raw ties unchanged. Both rules reduced disagreements on held-out archive
+tasks but increased them on new code.
 
-The `agent_as_a_judge/` directory is part of **this repository**. Inspecting its
-prompt sources and running the saved-score analyses require no second checkout.
-It contains selected sources, not the complete provider-execution framework.
-Earlier analysis artifacts remain as historical records; the commands below
-identify the current manuscript workflow. See [file rationale](docs/FILES_RATIONALE.md).
+| Evaluation set | Language pairs compared | Raw conflicts | CBC | Conservative CBC |
+| --- | ---: | ---: | ---: | ---: |
+| 55 archived DevAI tasks | 9,240 | 1,503 | 1,340 | 1,342 |
+| 14 OpenHands checkpoints from 7 projects | 1,568 | 146 | 314 | 240 |
+| 24 controlled Python libraries | 2,688 | 76 | 477 to 489 | 253 |
 
-## Setup
+Table 5 counts a conflict when the same judge passes a case in one language and
+fails it in another. A score must be **strictly above 25%** to pass. Each archived
+task uses a fit on the other 54 tasks. Both new panels share one fit on 25 archived
+tasks. The range covers all assignments of 17 missing
+verdicts. Code and review procedures changed together across panels.
 
-Use Python 3.11 or newer. The default analyses run on CPU using saved records;
-they require no API credentials, provider calls, or model downloads.
+## Can a stable correction overturn a correct decision?
 
-```bash
-git clone https://github.com/KurbanIntelligenceLab/multilingual-judge-calibration.git
-cd multilingual-judge-calibration
-python -m venv .venv
-# Windows PowerShell: .venv/Scripts/Activate.ps1
-# macOS/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
+We paired each of 15 libraries with a version containing a one-line defect.
+Success required passing the working version and failing the faulty one.
+Across 480 comparisons (15 libraries, 4 judges and 8 languages), Conservative CBC
+had **19 to 23 fewer successes** than raw scoring under matched assignments of
+missing verdicts. This tests defects near the chosen threshold.
 
-Optional collection dependencies are in the `collection` extra of
-`pyproject.toml`. Optional embedding generation requires the `embeddings` extra
-and LaBSE weights. Neither is needed for the saved-score checks below.
+Two post hoc checks help explain these decisions.
+
+- Among 465 complete comparisons, Conservative CBC lost 21 successes and gained one.
+  In 19 of those losses, every verdict on both versions matched the tests. All 19
+  adjusted scores stayed on the wrong side of the threshold after each single
+  calibration-task deletion. In 16 cases the full rule still switched every time.
+- For two checkpoints of one project, Conservative CBC passed a GPT-4o score of
+  12.5 in Spanish and failed a score of 25. Allowing exact ties to qualify for promotion
+  removed this inversion but raised OpenHands conflicts from 240 to 245. Even
+  with this change, paired successes fell by 18 to 22 compared with raw scoring.
+
+See the [paired comparison](reproducibility/paper/acl/analysis/controlled/PAIRED.md)
+and [sensitivity checks](reproducibility/paper/acl/analysis/controlled/DIAGNOSTICS.md)
+for the test cases, missing-verdict bounds and post hoc analyses.
 
 ## Reproduce the results
 
-Run commands from the repository root. The supplementary ZIP uses the same paths;
-after extracting it, start with environment setup and run these analyses.
+The [reproducibility folder](reproducibility/) runs on its own. From a clone of
+this repository, use a fresh Python 3.11 environment and run the commands in order.
+The analyses run on CPU without provider calls, API keys or model downloads.
 
-### 1. Numerical and accuracy checks
-
-```bash
-python paper/code/analysis/verify_claims.py
-python paper/code/analysis/audit_mrewardbench_anchor.py
+```sh
+cd reproducibility
+python -m pip install -r paper/acl/requirements.txt
+python -B paper/acl/analysis/reproduce.py
+python -B paper/acl/sensitivity/verify.py
 ```
 
-Expected: **90 listed numerical checks, zero mismatches**. The corrected
-preference-anchor audit reports 68.7% agreement under both raw scores and CBC,
-with zero true decision flips. The former accuracy gain was a floating-point
-tie artifact; the original sample is retained for audit provenance.
+Run all study commands from `reproducibility/`. The component guides call this
+directory the repository root. The dependency file is `paper/acl/requirements.txt`.
 
-### 2. Replication and sensitivity diagnostics
+The first script checks **22 analyses** and regenerates the three TikZ figures in
+`paper/acl/figures/`. The second verifies the file manifest and **12 sensitivity
+analyses**. Allow several minutes for resampling. The
+[full guide](reproducibility/README.md) gives the commands for individual tables,
+reader comparisons, refits and optional execution of the supplied Python examples.
 
-```bash
-python scripts/analyze_replication.py
-python scripts/analyze_panel_sensitivity.py
-python scripts/audit_localization_and_transforms.py --bounded-link-only
+```text
+reproducibility/
+├── README.md                   Reproduction guide and paper section index
+├── SHA256SUMS.txt              Checksums for 135 files
+└── paper/
+    ├── acl/
+    │   ├── requirements.txt    Pinned Python dependencies
+    │   ├── analysis/           Analysis scripts, controlled programs and reports
+    │   └── sensitivity/        Sensitivity checks and reference outputs
+    └── analysis/               Saved scores, replication records and inputs
 ```
 
-The 1,440-call repeat slice covers ten MetaGPT tasks. Its mean repeat-call SD is
-4.08 versus largest estimated interaction 20.61, ratio 0.20 under the recorded
-decision rule. The sensitivity runner checks random missingness, task variation,
-and repeat SD by language. The bounded-link command uses saved scores without
-requiring the original code-workspace tree.
+### Evidence and scope
 
-### 3. Held-out ranking comparisons
+- [Study A](reproducibility/paper/acl/analysis/transfer/README.md) tests later calls.
+  [Study B](reproducibility/paper/acl/analysis/prospective/README.md) follows linked
+  checkpoints. [Study C](reproducibility/paper/acl/analysis/controlled/README.md)
+  checks decisions against executable examples.
+- [Study C prompts](reproducibility/paper/acl/analysis/controlled/PROMPTS.md) include
+  templates in eight languages. The scripts check planned inputs and saved results.
+  Historical provider responses cannot be recreated exactly.
+- [Reader comparisons](reproducibility/paper/acl/analysis/ratings/README.md) use
+  anonymous counts. The records do not establish independent review. Only executable
+  examples assessed the paired defects.
+- [External preferences](reproducibility/paper/acl/analysis/preference/README.md)
+  measure a separate outcome. An earlier estimate of a 7.9 percentage point gain
+  counted 55 numerical ties as wins. With consistent tie handling, strict agreement
+  on that 700-group sample is 68.7% both before and after CBC.
 
-```bash
-python paper/code/analysis/recompute_devai_rankings.py
-python paper/code/analysis/recompute_preference_rankings.py
-```
+## Earlier rank reversal study
 
-These runners use 1,000 bootstrap draws and may take several minutes. They
-reproduce the printed Table 2 estimates and intervals. Three DevAI method/draw
-differences near numerical rank ties are documented; printed results match.
-
-| Panel | Raw mean Kendall tau | CBC mean Kendall tau |
-|---|---:|---:|
-| DevAI | 0.650 | 0.902 |
-| M-RewardBench subset | 0.430 | 0.900 |
-
-### 4. Regenerate figures
-
-```bash
-python scripts/generate_aamas_figures.py
-```
-
-This generates the three data plots under `paper/figures/`. The explanatory
-overview is editable TikZ source in [fig_overview.tex](paper/figures/fig_overview.tex).
-
-### 5. Compile the manuscript
-
-Run from the full repository, with pdfLaTeX and BibTeX installed:
-
-```bash
-cd paper
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-bibtex main
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-pdflatex -interaction=nonstopmode -halt-on-error main.tex
-```
-
-Expected: eight pages total, five tables, and four figures. The main sections
-through Ethics end on page seven. The official AAMAS 2027 template dimensions
-are unchanged. The supplementary ZIP omits the separately submitted manuscript
-and its compile assets.
-
-## Evidence and reproduction limits
-
-- DevAI contains 55 tasks across eight languages, six evaluators, and three
-  developer-agent frameworks: 7,920 original judging runs and 2,640 task means.
-- Seven of fifteen evaluator pairs reverse observed mean severity order. The
-  permutation p = 0.001 tests the total reversal count, not each witness pair.
-- At gate 25, mean language spread falls from 27.9 to 16.4 percentage points on
-  the fitted panel. The omitted-task mean reduction is 8.7 points, 95% interval
-  [3.8, 14.0].
-- The preference subset contains 1,500 items across seven languages and five
-  evaluators, with 35 unavailable margins among 52,500 cells. Missing margins
-  are excluded from means and pairwise comparisons.
-
-Saved-score recomputation is supported. Exact provider-level replay is not
-established because original provider snapshots, retry histories, and hardware
-metadata are incomplete. Fixed code still leaves judge behavior mixed with
-translation quality. Requirement-level human accuracy remains untested because
-of a schema mismatch and binary-only saved judgments. See the
-[reproduction guide](docs/REPRODUCE.md) for assumptions and detailed limits.
-
-## Prepare supplementary material
-
-The submission ZIP is generated locally and uploaded manually to OpenReview;
-generated ZIPs are not kept in the public repository. From the full checkout:
-
-```bash
-python scripts/build_supplementary_archive.py --output ../aamas2027_reproducibility.zip
-```
-
-Choose a destination outside the checkout. The archive includes a dedicated
-README, disclosure, prompt sources, analysis dependencies, scripts, score
-matrices, and supporting records. It omits manuscript duplicates, raw provider
-responses, old plots, unrelated analyses, private notes, and credentials.
-Its `MANIFEST.json` lists every included file with its SHA-256 digest.
-
-## Paper and documentation
-
-- [Paper PDF](paper/main.pdf), [LaTeX source](paper/main.tex), and [bibliography](paper/references.bib)
-- [Reproduction guide](docs/REPRODUCE.md)
-- [Project explainer](docs/PROJECT_EXPLAINER.md)
-- [File rationale](docs/FILES_RATIONALE.md)
-- [AI assistance and available revision-prompt excerpts](docs/AI_ASSISTANCE.md)
-- [Release audit](docs/RELEASE_AUDIT.md)
+The [earlier paper](paper/main.pdf) and its [reproduction guide](docs/REPRODUCE.md)
+retain the original ranking analyses and figure instructions. The top-level
+`paper/`, `agent_as_a_judge/`, `data/`, `scripts/` and `src/` directories support that
+work. Use the files under `reproducibility/` for the study above.
 
 ## License
 
-Code is provided under the [MIT license](LICENSE). Benchmark data and other
-upstream material retain their original licenses and terms. No model weights
-or API credentials are included.
+The repository code uses the [MIT license](LICENSE). Upstream data retain their
+own terms. DevAI uses MIT. The M-RewardBench AlpacaEval subsets are subject to
+CC BY-NC 4.0. See the [data notes](reproducibility/README.md#scope-of-the-evidence)
+before reusing these files.

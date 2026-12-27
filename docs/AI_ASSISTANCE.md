@@ -1,4 +1,4 @@
-# AI assistance disclosure
+# AI assistance in the earlier rank reversal study
 
 AI-assisted tools were used to edit wording and draft analysis and figure code.
 The authors remain responsible for the methods, claims, calculations, diagrams,

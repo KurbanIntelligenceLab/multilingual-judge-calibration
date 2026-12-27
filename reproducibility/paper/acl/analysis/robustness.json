@@ -1,0 +1,260 @@
+{
+  "design": {
+    "seed": 20261223,
+    "mask_replicates": 1000,
+    "bootstrap_replicates": 5000,
+    "units": "Score points on 0 to 100 scale",
+    "inputs": [
+      "analysis/task_level_scores.csv",
+      "acl/analysis/provenance/workspaces.csv"
+    ],
+    "missingness": "Uniform without replacement at 5% and 10%; score dependent at 10% uses weights exp(-score/20), without replacement. Round number removed to nearest integer.",
+    "fitting": "Average available task scores per language and judge, then double center. Each task has equal weight where observed.",
+    "rank_definition": "Strict evaluator pair reversals within each language between masked and complete estimates, measured separately on interaction matrices and raw task means. There are 120 language and evaluator pair comparisons per replicate. Ties excluded at tolerance 1e-9.",
+    "bootstrap": "Resample tasks with replacement. Use the 95th percentile of the maximum absolute deviation over 48 cells for a common simultaneous radius.",
+    "group_definition": "Use criterion counts from workspace provenance, excluding tasks whose criterion and gold counts disagree. Fit on one group and evaluate on the other. RMS before is RMS of mean test interaction; after is RMS of mean test interaction minus training interaction. Task RMS pools individual centered task matrices.",
+    "limitations": "Scores are task averages across frameworks. Missingness is simulated, including a single arbitrary score-dependent mechanism. Complete data are the reference for this sensitivity check, not truth. Task bootstrap assumes exchangeable tasks and does not capture provider variation. The centered task matrices include task-specific interactions and measurement variation. Group sizes and criteria counts are observational. Group differences may reflect task composition. The group test does not establish transfer to unseen languages or judges."
+  },
+  "full": {
+    "tasks": 55,
+    "languages": [
+      "Arabic",
+      "Chinese",
+      "English",
+      "Hindi",
+      "Japanese",
+      "Spanish",
+      "Swahili",
+      "Turkish"
+    ],
+    "judges": [
+      "DeepSeek",
+      "GPT-4o",
+      "GPT-5.4",
+      "Gemini",
+      "Qwen",
+      "Sonnet"
+    ],
+    "interaction_rms": 5.544829968078696,
+    "max_absolute_interaction": 20.605825116241796,
+    "centered_task_residual_rms": 6.497237590454893,
+    "centered_task_rms": 8.541617860904557
+  },
+  "missingness": {
+    "uniform_5pct": {
+      "removed_cells": 132,
+      "attempted": 1000,
+      "failed_empty_grid": 0,
+      "metrics": {
+        "interaction_rms_error": {
+          "mean": 0.4455358472015584,
+          "median": 0.4421879299247229,
+          "p95": 0.5620694771339177,
+          "maximum": 0.6947197466406825
+        },
+        "peak_absolute_error": {
+          "mean": 1.290214944402195,
+          "median": 1.2420914068031443,
+          "p95": 1.8786769480106482,
+          "maximum": 2.735030013817518
+        },
+        "max_absolute_fitted_interaction": {
+          "mean": 20.586717749394534,
+          "median": 20.560957413998707,
+          "p95": 21.22975232311093,
+          "maximum": 22.121307931208673
+        },
+        "strict_rank_reversals": {
+          "mean": 3.744,
+          "median": 4.0,
+          "p95": 7.0,
+          "maximum": 10.0
+        },
+        "severity_rank_reversals": {
+          "mean": 0.645,
+          "median": 1.0,
+          "p95": 2.0,
+          "maximum": 3.0
+        }
+      },
+      "replicates_with_rank_reversal": 986
+    },
+    "uniform_10pct": {
+      "removed_cells": 264,
+      "attempted": 1000,
+      "failed_empty_grid": 0,
+      "metrics": {
+        "interaction_rms_error": {
+          "mean": 0.6510377680296756,
+          "median": 0.6488527463835356,
+          "p95": 0.814493877821577,
+          "maximum": 0.9787495773406312
+        },
+        "peak_absolute_error": {
+          "mean": 1.781037635215805,
+          "median": 1.7121359919185135,
+          "p95": 2.54273134281293,
+          "maximum": 3.5335028403279694
+        },
+        "max_absolute_fitted_interaction": {
+          "mean": 20.60687189388293,
+          "median": 20.592960045631955,
+          "p95": 21.54041428672191,
+          "maximum": 22.505293572801794
+        },
+        "strict_rank_reversals": {
+          "mean": 5.671,
+          "median": 6.0,
+          "p95": 9.0,
+          "maximum": 13.0
+        },
+        "severity_rank_reversals": {
+          "mean": 0.89,
+          "median": 1.0,
+          "p95": 2.0,
+          "maximum": 3.0
+        }
+      },
+      "replicates_with_rank_reversal": 997
+    },
+    "score_dependent_10pct": {
+      "removed_cells": 264,
+      "attempted": 1000,
+      "failed_empty_grid": 0,
+      "metrics": {
+        "interaction_rms_error": {
+          "mean": 0.4718984542373416,
+          "median": 0.4679959082925899,
+          "p95": 0.585464097815405,
+          "maximum": 0.6875211428965546
+        },
+        "peak_absolute_error": {
+          "mean": 1.2588202427130075,
+          "median": 1.207186228624888,
+          "p95": 1.8592981702177565,
+          "maximum": 2.7751178308562956
+        },
+        "max_absolute_fitted_interaction": {
+          "mean": 20.450332361442936,
+          "median": 20.452279146226246,
+          "p95": 21.12302102630793,
+          "maximum": 21.87281184140984
+        },
+        "strict_rank_reversals": {
+          "mean": 4.303,
+          "median": 4.0,
+          "p95": 7.0,
+          "maximum": 11.0
+        },
+        "severity_rank_reversals": {
+          "mean": 0.806,
+          "median": 1.0,
+          "p95": 2.0,
+          "maximum": 3.0
+        }
+      },
+      "replicates_with_rank_reversal": 995
+    }
+  },
+  "simultaneous_band": {
+    "radius_95": 3.4897010782427373,
+    "gpt4o_spanish_estimate": -20.605825116241796,
+    "lower": -24.095526194484535,
+    "upper": -17.116124037999057,
+    "point_estimates": {
+      "Arabic": {
+        "DeepSeek": -5.653263788680455,
+        "GPT-4o": -6.4746322350489045,
+        "GPT-5.4": 2.0302378948212265,
+        "Gemini": 9.307985610068926,
+        "Qwen": 1.179047418630752,
+        "Sonnet": -0.38937489979156936
+      },
+      "Chinese": {
+        "DeepSeek": 2.9082241061407714,
+        "GPT-4o": 9.318216891133549,
+        "GPT-5.4": -6.80990961199295,
+        "Gemini": -5.17598104056437,
+        "Qwen": 1.0320216049382687,
+        "Sonnet": -1.2725719496552905
+      },
+      "English": {
+        "DeepSeek": 0.45456048581048236,
+        "GPT-4o": 11.842427248677229,
+        "GPT-5.4": -7.443948412698418,
+        "Gemini": -7.359803391053379,
+        "Qwen": -0.09696669071669106,
+        "Sonnet": 2.603730759980756
+      },
+      "Hindi": {
+        "DeepSeek": 0.34801887926887787,
+        "GPT-4o": 5.558396464646467,
+        "GPT-5.4": 1.1765422077922132,
+        "Gemini": 5.061312530062526,
+        "Qwen": -4.775177368927373,
+        "Sonnet": -7.369092712842718
+      },
+      "Japanese": {
+        "DeepSeek": -1.013172398589063,
+        "GPT-4o": -1.5509910614077285,
+        "GPT-5.4": -6.3724797578964285,
+        "Gemini": 2.0250370771203983,
+        "Qwen": 2.852087341670675,
+        "Sonnet": 4.059518799102129
+      },
+      "Spanish": {
+        "DeepSeek": 4.774465889049223,
+        "GPT-4o": -20.605825116241796,
+        "GPT-5.4": 6.988511103094432,
+        "Gemini": 2.503873055956383,
+        "Qwen": 1.951894941478276,
+        "Sonnet": 4.38708012666347
+      },
+      "Swahili": {
+        "DeepSeek": -1.214631433381438,
+        "GPT-4o": -3.641579485329487,
+        "GPT-5.4": 8.388062169312168,
+        "Gemini": -1.9998947811447856,
+        "Qwen": -0.6964135401635438,
+        "Sonnet": -0.8355429292929379
+      },
+      "Turkish": {
+        "DeepSeek": -0.6042017396184107,
+        "GPT-4o": 5.553987293570618,
+        "GPT-5.4": 2.0429844075677366,
+        "Gemini": -4.36252906044572,
+        "Qwen": -1.4464937069103811,
+        "Sonnet": -1.183747194163871
+      }
+    }
+  },
+  "groups": {
+    "excluded_mismatched_tasks": [
+      52
+    ],
+    "results": {
+      "at_most_6_to_at_least_7": {
+        "train_tasks": 19,
+        "test_tasks": 35,
+        "rms_before": 5.437282112398163,
+        "rms_after": 2.3617089614922704,
+        "task_rms_before": 7.950256353968462,
+        "task_rms_after": 6.262603974610222,
+        "fitted_interaction_rms": 6.051797234636975,
+        "gpt4o_spanish_train": -20.604288499025344,
+        "gpt4o_spanish_test": -20.421587616528086
+      },
+      "at_least_7_to_at_most_6": {
+        "train_tasks": 35,
+        "test_tasks": 19,
+        "rms_before": 6.051797234636975,
+        "rms_after": 2.3617089614922704,
+        "task_rms_before": 9.42033984876443,
+        "task_rms_after": 7.595802940825427,
+        "fitted_interaction_rms": 5.437282112398163,
+        "gpt4o_spanish_train": -20.421587616528086,
+        "gpt4o_spanish_test": -20.604288499025344
+      }
+    }
+  }
+}
