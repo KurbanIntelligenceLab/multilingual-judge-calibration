@@ -2,7 +2,7 @@
 
 Section 9 compares decisions with two sets of ratings. Both readers consented to research use of their ratings and sharing anonymous case counts. We omit identities, free-text comments and private records.
 
-The returned forms left the independence and prior-exposure declarations unchecked. The coordinator reports that both readers later confirmed they worked independently and had not seen the comparison answers beforehand. Both readers matched a prior model assessment on every requirement in A and C. We report agreement descriptively.
+The coordinator reports that both readers confirmed they worked independently and had not seen the comparison answers beforehand. The returned forms left the independence and prior-exposure declarations unchecked. Both readers matched a prior model assessment on every requirement in A and C. We report agreement descriptively.
 
 ## Human ratings in Section 9
 
