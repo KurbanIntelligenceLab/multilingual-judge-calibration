@@ -1,905 +1,247 @@
-% =====================================================================
-% AAMAS 2027 sigconf body. Numbers trace to recomputation from the
-% released matrices, the public DevAI release, or the explicitly reported
-% replication artifacts in analysis/aamas_2027/results.
-% =====================================================================
-\documentclass[sigconf,anonymous]{aamas}
-\usepackage{array}
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta}
-\definecolor{oiBlue}{RGB}{0,114,178}
-\definecolor{oiVermil}{RGB}{213,94,0}
-\definecolor{oiGreen}{RGB}{0,158,115}
-\definecolor{oiPurple}{RGB}{204,121,167}
-\newtheorem{proposition}{Proposition}
-
-% AAMAS-2027 copyright block from the official template (do not change)
-\makeatletter
-\gdef\@copyrightpermission{
-  \begin{minipage}{0.2\columnwidth}
-%   \href{https://creativecommons.org/licenses/by/4.0/}{\includegraphics[width=0.90\textwidth]{by}}
-  \end{minipage}\hfill
-  \begin{minipage}{0.8\columnwidth}
-   \href{https://creativecommons.org/licenses/by/4.0/}{This work is licensed under a Creative Commons Attribution International 4.0 License.}
-  \end{minipage}
-  \vspace{5pt}
-}
-\makeatother
-
-\setcopyright{ifaamas}
-\acmConference[AAMAS 2027]{Proc.\@ of the 26th International Conference
-on Autonomous Agents and Multiagent Systems (AAMAS 2027)}{3--7 May 2027}{Hanoi, Vietnam}{M.~Baldoni, F.~Fang, W.~Yeoh, N.~Yorke-Smith (eds.)}
-\copyrightyear{2027}
-\acmYear{2027}
-\acmDOI{}
-\acmISBN{}
-% Printed on page 1 in anonymous mode. OpenReview submission 1655.
-% The official aamas.cls defines \submissionType;
-% an undefined-command error indicates a missing or mismatched class file.
-\acmSubmissionID{1655}
-\submissionType{Research Paper Track}
-
-\title[Language-Conditioned Rank Reversal in LLM Judges]{Language-Conditioned Rank Reversal in Agentic LLM Judges}
-\author{Anonymous Author}
-\affiliation{%
-  \institution{Anonymous Institution}
-  \city{Anonymous City}
-  \country{United Kingdom}}
-\email{anonymous@example.com}
-
-\begin{abstract}
-Agent-based evaluators assess artifacts produced by autonomous developer
-agents and multiagent teams. Their scores can change when written
-requirements and judge instructions are localized, even if the code is
-identical. This makes evaluator selection and quality-gate decisions
-sensitive to the judging language. We present consensus-based calibration
-(CBC), a label-free method that estimates and removes the
-language-by-evaluator interaction while preserving each language's
-evaluator-panel mean. CBC applies standard two-way double centering to a
-balanced score panel; we establish identification conditions and a
-task-level uncertainty bound. We evaluate it on 55 DevAI tasks with code
-held fixed across eight languages: English, Arabic, Turkish, Chinese, Hindi,
-Japanese, Spanish, and Swahili. Held-out analyses show more consistent
-evaluator severity rankings and quality-gate decisions across languages,
-with similar ranking results on a separate preference benchmark.
-In a task subset, the largest interaction exceeds average repeat-call variation.
-The correction targets consistency; it leaves shared language shifts
-unchanged and does not establish improved judging accuracy. Localized
-inputs still combine judge behavior with translation effects. Code is available at
-\url{https://anonymous.4open.science/r/multilingual-judge-calibration-2663/}.
-\end{abstract}
-\keywords{Agent-as-a-Judge, multilingual evaluation, LLM evaluation, calibration, language bias}
-\begin{CCSXML}
-<ccs2012>
- <concept>
-  <concept_id>10010147.10010178.10010179</concept_id>
-  <concept_desc>Computing methodologies~Natural language processing</concept_desc>
-  <concept_significance>500</concept_significance>
- </concept>
- <concept>
-  <concept_id>10010147.10010178.10010219.10010220</concept_id>
-  <concept_desc>Computing methodologies~Multi-agent systems</concept_desc>
-  <concept_significance>500</concept_significance>
- </concept>
- <concept>
-  <concept_id>10002944.10011122.10002945</concept_id>
-  <concept_desc>General and reference~Evaluation</concept_desc>
-  <concept_significance>300</concept_significance>
- </concept>
-</ccs2012>
-\end{CCSXML}
-\ccsdesc[500]{Computing methodologies~Natural language processing}
-\ccsdesc[500]{Computing methodologies~Multi-agent systems}
-\ccsdesc[300]{General and reference~Evaluation}
-
+\newcommand{\dc}{\mathcal{D}}
+\newcommand{\gpt}{\mbox{GPT-4o}}
+\newcommand{\modelb}{GPT-5.4}
+\title{Does Calibration Make LLM Code Judges\\More Consistent Across Languages?}
+\author{Anonymous ACL submission}
 \begin{document}
 \maketitle
 
-%=====================================================================
+\begin{abstract}
+An LLM judge can pass the same code in one language and fail it in another. Consensus-based calibration (CBC) adjusts for each judge's relative leniency by language. We derive when this reduces variation in leniency on new tasks. Our Conservative CBC requires a two-standard-error margin to reverse a decision. For a fixed score, we prove that the threshold crossing survives removal of any one calibration task, even if the refitted rule keeps the raw decision. Across eight languages, both rules reduced disagreement on held-out archive tasks but increased it on new OpenHands projects and Python libraries. In 480 comparisons of 15 programs with and without a one-line defect, Conservative CBC classified both versions correctly in 19 to 23 fewer cases than raw scoring. Some losses occurred even when every verdict matched the tests.
+
+\end{abstract}
+
 \section{Introduction}
+\label{sec:intro}
 
-Agentic systems increasingly use language models to assess work produced
-by developer agents, including multiagent teams. Agent-as-a-Judge uses
-file-location, reading, and evidence-retrieval modules to assess artifacts
-against written requirements \citep{zhuge2024agentjudge}. Its scores can
-decide whether a task passes a quality gate. The reliability of this
-judging agent therefore affects both agent-performance measurement and
-artifact acceptance. If the score changes with the language of the
-judging inputs, the same artifact may receive a different decision.
+Given instructions in eight languages, \gpt{} credited the same two of six requirements for a parking fee library. It passed the code in every language. Only one requirement passed the tests. Why did calibration correct only the English decision?
 
-Multilingual judge studies report inconsistent scores and preferences
-\citep{hada-etal-2024-large,fu2025reliable,yin2026judgels}. In many studies,
-changing the language also changes the response being judged. A score
-difference may then come from the judge or from the translated response.
-Section~\ref{sec:attribution} explains why scores
-alone cannot separate these explanations. Judge-panel averaging and
-psychometric audits \citep{zhu2026cyclicjudge,usami2026darkcurrent}
-address other sources of evaluator variation. Our target is an offset
-that varies jointly with language and evaluator.
+On 55 DevAI tasks, \gpt{} scored the same code 35.6 points above \modelb{} on average in English and 11.2 below in Spanish. Pass rates can vary even when judges agree on which answer is better \citep{zhou2026}.
 
-We hold the code artifact fixed and vary the localized judging inputs:
-requirements, rubric, and judge instructions. This design attributes the
-observed score differences to the judging setup rather than to changed code.
-It does not separate the model's behavior from differences introduced when
-the requirements are translated. We estimate both a shift shared across
-evaluators and an interaction between language and evaluator. We then ask
-whether that interaction changes quality-gate decisions and whether it is
-larger than variation between repeat judge calls.
+Consensus-based calibration (CBC) subtracts each judge's estimated relative leniency in each language without using labels. This can separate identical scores. Our Conservative CBC requires an extra margin to reverse a decision. Only English cleared it for parking fees (Figure~\ref{fig:overview}).
 
-% We study whether evaluator severity reverses across languages, how to
-% estimate the language-by-evaluator interaction, and what removing it does
-% to both evaluator rankings and task-level decisions. We combine a fixed-code
-% audit, formal properties of double centering, held-out analyses on two
-% benchmarks, and a repeat-call study. We also examine what the
-% available human labels can and cannot establish about correctness.
-% Figure~\ref{fig:overview} summarizes the study design and analysis.
-
-We make three contributions. First, a fixed-artifact audit shows that
-evaluator severity can reverse across languages even when the judged code
-is byte-identical, with direct consequences for quality-gate decisions.
-Second, consensus-based calibration (CBC) estimates and removes the
-language-by-evaluator interaction without human labels; we give conditions
-for its identification and concentration. Third, held-out analyses on DevAI and a
-separate preference panel test whether the estimated interaction persists
-beyond the fitting tasks, while repeat-call experiments distinguish its
-largest effects from ordinary judge variability. We also state explicitly
-what the available human labels can and cannot establish about judging
-accuracy. Figure~\ref{fig:overview} summarizes the study design and analysis.
+We derive when a correction reduces differences in relative leniency on new tasks and prove a stability bound for threshold crossings.
 
 \begin{figure*}[t]
 \centering
-\input{figures/fig_overview.tex}
-\caption{Study overview. (1)~Code is held fixed while the judging inputs
-are localized. (2)~GPT-4o scores above GPT-5.4 in English and below it in
-Spanish (Table~\ref{tab:rev}). (3)~CBC double-centers the task-mean score matrix to
-estimate and remove the language-by-evaluator interaction. (4)~On held-out
-tasks, severity rankings and gates agree more across languages
-(Table~\ref{tab:ranking}, Sec.~\ref{sec:results}); this is consistency,
-not accuracy. The grid is schematic.}
-\Description{Four stages. First, fixed code with localized judging inputs
-over eight languages and six evaluators. Second, a bar chart of the GPT-4o
-minus GPT-5.4 mean score gap: plus 35.6 in English and minus 11.2 in
-Spanish. Third, the task-mean language-by-evaluator score matrix is
-double-centered and the estimated interaction is subtracted from each score;
-the GPT-4o Spanish interaction is minus 20.6 score points. Fourth, mean
-held-out cross-language Kendall tau rises from 0.650 to 0.902 and gate-25
-spread falls by 8.7 percentage points. Higher scores
-indicate leniency, not quality.}
+\input{figures/overview}
+\caption{Conservative CBC on the parking library using the 25-task fit. Two of eight languages are shown. Both adjusted scores fall below 25, but only English falls below $25-2u$ (Eq.~\ref{eq:guard}). We round after subtraction.}
 \label{fig:overview}
 \end{figure*}
+
+We test transfer to new tasks, later evaluations and multilingual preferences. Paired programs that differ by one line reveal how a stable correction can override accurate judgments.
 
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{LLM-judge reliability.}
-\citet{zheng2023judging} document position, verbosity, and self-enhancement
-biases when LLMs judge conversational responses. Across twenty NLP tasks,
-\citet{bavaresco2025llms} find that agreement with human judgments varies
-with the model, task, and property being evaluated. Ratings can also vary
-between calls within one language \citep{stureborg2024inconsistent}.
-Psychometric audits measure how prompts change decision criteria and
-sensitivity to controlled quality changes \citep{usami2026darkcurrent}.
-These findings motivate testing both systematic language effects and
-repeat-call variation, rather than treating every score difference as a
-stable evaluator characteristic.
-
 \paragraph{Multilingual evaluation.}
-\citet{hada-etal-2024-large} compare multilingual ratings with native-speaker
-judgments and find score inflation. Other studies report differences in
-judge consistency and reliability across languages \citep{fu2025reliable,babeljudge2026}.
-MM-Eval assesses multilingual judging through both pairwise decisions and
-the consistency and fairness of absolute scores \citep{son2024mmeval}.
-The CIA suite combines a human-annotated multilingual test set with Hercule,
-an evaluator that uses English reference answers to score responses in
-other languages \citep{doddapaneni2025cross}.
-\citet{sheth2026crosslingual} decompose evaluations into shared criteria
-and learn a transfer module from English labels, without target-language
-annotations. These approaches evaluate or adapt multilingual judges;
-we estimate interactions from an already collected score panel.
-\citet{yin2026judgels} test preference stability under English, Chinese,
-and mixed-language presentations of response pairs, including translated
-responses. Our fixed-code design instead changes the judging inputs and
-measures quality-gate consequences. It still mixes judge behavior with
-translation of the requirements.
+Judges use English references \citep{doddapaneni2025cross} or shared criteria \citep{sheth2026crosslingual} to evaluate multilingual responses. Prior work measures agreement with humans \citep{zheng2023judging,bavaresco2025llms,hada-etal-2024-large} and consistency across languages \citep{fu2025reliable}. We measure both consistency and agreement with tests.
 
-\paragraph{Calibration and aggregation.}
-CalibraEval uses label-free distribution correction to reduce selection
-bias when response positions or option identifiers change
-\citep{li2025calibraeval}. Dawid--Skene estimates observer error rates for
-categorical labels when the true labels are unavailable
-\citep{dawid1979maximum}. Such latent-label estimation has a different
-target from decomposing absolute score means.
-Judge-aware pairwise models estimate evaluator-specific discrimination
-\citep{xu2026judgeaware}, while heterogeneous judge-aware ranking models
-consensus and structured disagreement \citep{yu2026heterogeneous}.
-Round-robin assignment can recover a benchmark's judge-panel mean at a
-single-judge budget \citep{zhu2026cyclicjudge}.
-Labeled calibration uses signals from a diverse judge panel
-\citep{li2026calibrate}; human anchors are needed to test accuracy
-\citep{lee2026report}. Our CBC applies standard two-way ANOVA double
-centering \citep{scheffe1959analysis,searle1971linear} to a
-language-by-evaluator interaction. It requires a balanced panel for the
-stated identification result and leaves the shared language shift intact.
+\paragraph{Preferences and code reviews.}
+M-RewardBench evaluates multilingual reward models \citep{gureja-etal-2025-rewardbench}. Judge-LS tests how language affects pairwise choices \citep{yin2026judgels}. On DevAI \citep{zhuge2025agentjudge}, \citet{mahmood2026} found that judge rankings vary across five languages. We extend the panel to eight and test whether calibration improves pass/fail decisions on new code.
 
-\paragraph{Agentic code judging.}
-Agent-as-a-Judge provides requirement-level evaluation of agent-produced
-artifacts and the DevAI benchmark \citep{zhuge2024agentjudge}. An earlier
-five-language localization study established that judge scores vary with
-language and evaluator backbone in this setting
-\citep{mahmood2026multilingualpromptlocalizationagentasajudge}. The current
-study addresses a different question: whether the language-by-evaluator
-interaction can be identified from a balanced judge panel and whether
-removing it stabilizes evaluator severity rankings and downstream quality
-gates. The analysis covers eight languages, derives formal properties of
-the interaction estimate, and evaluates the correction on held-out tasks.
-Automated validation of software-artifact evaluators provides a complementary
-approach to testing judge reliability \citep{fandina2025refine}. A separate
-M-RewardBench preference panel \citep{gureja-etal-2025-rewardbench} tests
-whether the ranking-consistency pattern also appears under a different
-benchmark and collection protocol. Neither analysis establishes that the
-corrected judgments are more accurate.
+\paragraph{Calibration.}
+\citet{lee2026report} correct aggregate estimates with labels. For pairwise choices, CalibraEval targets position and identifier bias \citep{li2025calibraeval} and \citet{xu2026judgeaware} estimate judge reliability. CBC adjusts individual scores without labels. Hidden-state probes estimate uncertainty in a judgment \citep{radharapu-etal-2026-calibrating}. Our margin reflects uncertainty in the correction across tasks.
 
-%=====================================================================
-\section{Score Model and Fixed Artifacts}
-\label{sec:attribution}
+\section{What a Correction Can Change}
+\label{sec:method}
 
-Let $t$, $\ell$, and $b$ index tasks, languages, and evaluator backbones.
-Let $n$, $k$, and $m$ be their respective counts.
-The score is the mean across the three balanced developer-agent framework
-arms for that cell. We use the following additive model:
+Judge $j$ gives task $t$ a score $Y_{t\ell j}$ in language $\ell$. Higher scores mean greater leniency on the same task. We average repeats within each cell, then average the $n$ complete language-by-judge matrices $Y_t$ to get $M$. A dot denotes averaging over an index.
+
+\subsection{Which part of a score does CBC remove?}
+
+In language $\ell$, judge $j$'s mean score differs from its overall mean by $M_{\ell j}-M_{\cdot j}$. The corresponding shift for the panel is $g_\ell=M_{\ell\cdot}-M_{\cdot\cdot}$. The difference between these two shifts is the language-by-judge interaction. We compute it by double centering ($\dc$) \citep{mandel1971}.
 \begin{equation}
-S(t,\ell,b) = \mu(t)+\alpha(b)+g(\ell)+\beta(\ell,b)
-             +\gamma(t,\ell)+\epsilon(t,\ell,b),
-\label{eq:model}
+ B_{\ell j}=(\dc M)_{\ell j}
+ =(M_{\ell j}-M_{\cdot j})-g_\ell.
+ \label{eq:cbc}
 \end{equation}
-where $\mu$ is a task effect, $\alpha$ an evaluator offset (severity), $g$ a
-language shift shared by evaluators, $\beta$ the
-language-by-evaluator interaction, and $\gamma$ a task-language shift
-shared by evaluators. We normalize $\beta$ to have zero row and column
-sums and $\gamma$ to have zero task mean in each language.
-For the theoretical results, we assume
-$\mathbb E[\epsilon(t,\ell,b)]=0$ in every cell. Framework effects that do not interact with both language and
-evaluator cancel under double centering in this balanced panel. Task-specific
-language-by-evaluator deviations enter $\epsilon$; the original panel
-cannot separate them from repeat-call noise. Thus $\beta$ is the
-task-average interaction for this panel.
-These terms describe scores, not judging accuracy.
+CBC subtracts this offset, $\widetilde Y_{t\ell j}=Y_{t\ell j}-B_{\ell j}$. In Spanish, \gpt{} scores 23.9 points below its archive average and the panel scores 3.3 below its own. The offset is \mbox{$-23.9-(-3.3)=-20.6$}, so CBC adds 20.6 to new Spanish scores from \gpt{}.
 
-If the evaluated response is also translated, the same score table can
-arise from a language-invariant evaluator seeing different responses or a
-language-sensitive evaluator seeing equivalent responses. We avoid that
-particular ambiguity by judging the same code. An audit of the six
-evaluator packs, three framework directories, and their workspace trees
-found the same 4{,}878-file SHA-256 manifest in all eight conditions.
-The localized rubric and requirements may still differ in meaning, so
-$\beta$ describes the judging setup as a whole.
+We compare CBC with subtracting the shared shift $g_\ell$ alone or the full shift $g_\ell+B_{\ell j}$ (\emph{cell centering}). Cell centering can remove real differences in instruction difficulty.
 
-%=====================================================================
-\section{A Fixed-Artifact Panel}
-\label{sec:setup}
+Each row and column of $B$ sums to zero. CBC preserves language and judge means per task on the full panel and item order within each cell. The adjusted calibration means $M_{\cdot j}+g_\ell$ rank judges identically across languages by construction. We assess rankings on held-out tasks.
 
-We extend the earlier five-language Agent-as-a-Judge setting
-\citep{mahmood2026multilingualpromptlocalizationagentasajudge} with
-Japanese, Spanish, and Swahili. The panel has 7{,}920 judge runs over 6
-evaluators, 8
-languages, 3 developer-agent frameworks, and 55 DevAI tasks
-\citep{zhuge2024agentjudge}, a complete balanced panel of $55\times8\times6$ task-level cells, each
-the mean of three framework runs.
-The languages are English, Arabic, Turkish, Chinese, Hindi, Japanese,
-Spanish, and Swahili. The framework arms are MetaGPT, GPT-Pilot, and
-OpenHands. MetaGPT supplies artifacts from collaborating agents with
-specialized development roles \citep{hong2024metagpt}. Each evaluator
-backbone runs as a separate judging condition. The six
-evaluator backbones are GPT-4o, GPT-5.4, Claude Sonnet 4.6,
-Gemini 3 Flash Preview, DeepSeek-V3.2, and Qwen3.5-9B.
-Figures~\ref{fig:heat} and~\ref{fig:gate} shorten Claude Sonnet 4.6
-to ``Sonnet 4.6'' and Gemini 3 Flash Preview to ``Gemini 3 Flash'' to fit
-their axes. The rerun logs record exact provider-qualified routes;
-the original panel did not preserve model snapshot dates.
-For the replication reruns, we record the model route, temperature, top-$p$,
-workflow, and manifest seed (the seed is not passed to the provider) in the
-accompanying JSONL logs. The judge uses
-the released parser: a response containing \texttt{<SATISFIED>} is satisfied,
-and every other response, including an empty or failed response, is
-unsatisfied. The task score is $100$ times the unweighted fraction of
-requirements marked satisfied; recorded prerequisites are not used in that
-aggregate. A task passes a gate if the score strictly exceeds the threshold.
-Requirement text and user queries were translated from English by GPT-4o under a
-token-preservation instruction (paths, identifiers, and backtick spans held
-fixed); judge templates were localized while keeping the English
-\texttt{<SATISFIED>}/\texttt{<UNSATISFIED>} tags. Native speakers with
-graduate training reviewed all eight language versions for fluency and technical
-fidelity, following the protocol of the five-language setting
-\citep{mahmood2026multilingualpromptlocalizationagentasajudge}. Localized
-system prompts additionally have mean {LaBSE} cosine similarity $0.90$ with
-English (range $0.83$--$0.95$ over 35 prompt--language pairs)
-\citep{feng2022labse}. A structural audit of the 55-instance MetaGPT pack
-finds no requirement-count mismatches, backtick-span mismatches in 14 of 385
-non-English instances, and complete tag preservation in every judge prompt. The released original-panel artifacts do not preserve provider
-snapshot dates, base URLs, or per-call retry logs; we therefore reproduce
-those results from the saved score matrices rather than claim a full
-provider-level regeneration.
+\subsection{Conservative CBC for threshold decisions}
+\label{sec:conservative}
 
-Evaluators differ substantially in mean scores: mean satisfaction awarded runs from
-42.9 (Gemini 3 Flash Preview) to 3.6 (Qwen3.5-9B), and Qwen3.5-9B
-awards zero on 82.0\% of cells.
-These means order evaluator \emph{leniency}, not evaluator quality.
-
-\subsection{Consensus-based calibration}
-Let $\bar S_{\ell b}$ be the task mean, with a dot denoting an average
-over that index. We estimate the interaction and adjust scores by
+For a given language and judge, the offset $b=B_{\ell j}$ is the mean of $z_i=(\dc Y_i)_{\ell j}$ over $n\ge3$ calibration tasks. Its estimated standard error $u$ satisfies
 \begin{equation}
-\hat\beta_{\ell b}=\bar S_{\ell b}-\bar S_{\cdot b}
--\bar S_{\ell\cdot}+\bar S_{\cdot\cdot},
-\qquad
-\widetilde S_{t\ell b}=S_{t\ell b}-\hat\beta_{\ell b}.
-\label{eq:cbc}
+ u^2=\frac{\sum_{i=1}^n(z_i-b)^2}{n(n-1)}.
+ \label{eq:se}
 \end{equation}
-We call this consensus-based calibration (CBC). Here, calibration
-refers to removing panel-relative language-by-evaluator offsets, not
-calibration to human correctness. Double centering is a
-standard two-way ANOVA operation, not a new estimator
-\citep{scheffe1959analysis,searle1971linear}. Its target is relative to
-the evaluator pool and benchmark. Adjusted scores are not clipped to
-$[0,100]$; clipping would break panel-mean invariance.
+For independent tasks drawn from the same distribution, $u$ estimates the standard deviation of $b$ across calibration samples.
 
-\begin{proposition}[Identification and panel-mean invariance]
-\label{prop:identify}
-In a complete balanced panel under Eq.~\ref{eq:model},
-$\mathbb E[\hat\beta_{\ell b}]=\beta_{\ell b}$ for any
-task-language effect $\gamma(t,\ell)$ shared by evaluators. Moreover,
-$m^{-1}\sum_b\widetilde S_{t\ell b}
-=m^{-1}\sum_b S(t,\ell,b)$ for every task and language.
-\end{proposition}
-\noindent\emph{Proof.} 
-% The four terms of Eq.~\ref{eq:cbc} cancel $\mu,\alpha,g,\gamma$ and leave the normalized $\beta$ plus mean-zero
-% error. The row sum of $\hat\beta$ is zero by construction, proving the
-% second identity.\hfill$\square$
-Task averaging makes $\mu$ a common constant and removes the normalized
-$\gamma$. The four terms in Eq.~\ref{eq:cbc} cancel that constant,
-$\alpha$, and $g$, leaving normalized $\beta$ and mean-zero error.
-Thus $\mathbb E[\hat\beta_{\ell b}]=\beta_{\ell b}$.
-The second identity follows from $\sum_b\hat\beta_{\ell b}=0$:
-subtracting the interaction preserves each task-language panel mean.
-\hfill$\square$
+A raw score $x$ passes if $x>c$, where $c$ is the threshold. CBC applies the same test to $y=x-b$. Conservative CBC changes the raw decision only in these two cases.
+\begin{equation}
+ \begin{aligned}
+ x<c \quad&\text{and}\quad y>c+2u, \quad\text{or}\\
+ x>c \quad&\text{and}\quad y<c-2u.
+ \end{aligned}
+ \label{eq:guard}
+\end{equation}
+Otherwise we keep the raw decision. A tie at $x=c$ stays a failure, so a lower score can pass while an exact tie fails (Section~\ref{sec:studyb}). We use a $10^{-9}$ tolerance for ties. Both rules use CBC scores for rankings.
 
-The identity means CBC cannot change a decision based on the mean score
-of all evaluators for one item. It can change an individual evaluator's
-decision or the order of evaluator severity. It leaves the shift $g$
-shared by evaluators untouched.
-
-\begin{proposition}[Task-level uncertainty]
-\label{prop:bound}
-Assume $k,m\geq2$, tasks are independent, scores lie in $[0,100]$, and the
-double-centered task error has mean zero. Dependence across languages
-and evaluators within a task is allowed. With
-$c=(1-1/k)(1-1/m)$, for every $x>0$,
+\paragraph{Why two standard errors?}
+Fix $x$. Removing task $i$ gives estimates $b_{-i},u_{-i}$ and shifts the offset by $\delta=b_{-i}-b=(b-z_i)/(n-1)$. The sum of squares in Eq.~\ref{eq:se} falls by $(z_i-b)^2$ from deletion and by $(n-1)\delta^2$ from recentering. Hence
+\begin{equation}
+ \delta^2+\frac{n-2}{n}u_{-i}^2=u^2,\qquad |\delta|\le u.
+ \label{eq:deletion}
+\end{equation}
+The corrected score moves by at most $u$. By Cauchy--Schwarz and Eq.~\ref{eq:deletion},
 \[
-\Pr\!\left\{|\hat\beta_{\ell b}-\beta_{\ell b}|\geq x\right\}
-\leq 2\exp\!\left(-\frac{n x^2}{80000c^2}\right).
+ |\delta|+u_{-i}\le u\sqrt{1+n/(n-2)}\le2u.
 \]
-For all $mk$ cells at once, multiply the right side by $mk$.
-\end{proposition}
-\noindent\emph{Proof.} Double centering one task gives a linear
-combination whose positive coefficients sum to $2c$, as do the
-absolute negative coefficients. It lies in $[-200c,200c]$.
-Hoeffding's inequality across independent tasks and a union bound
-give the result.\hfill$\square$
+For every switch in Eq.~\ref{eq:guard}, the new score $x-b_{-i}$ therefore stays more than $u_{-i}$ beyond $c$. The crossing survives deletion even if the new $2u_{-i}$ margin blocks the switch. This is a deterministic bound for a fixed test score.
 
-This conservative bound establishes concentration toward the model target
-as independent tasks increase. Independent language-evaluator cell noise
-would give a tighter bound, but judging the same artifact in every
-condition makes that assumption implausible. We use a task bootstrap for
-empirical intervals.
-For gate analyses, we fit $\hat\beta$ on 1{,}000 bootstrap samples and
-evaluate on omitted tasks from the same observed language set.
+\subsection{When does CBC reduce the interaction?}
+\label{sec:transport}
 
-For two evaluators $i,j$, their language-specific mean score gap is
+Let $Q=\dc\overline Y_{\rm test}$ be the interaction in the mean test scores. Since $\dc B=B$, the adjusted interaction is $Q-B$. If we use only some judges, we double-center the selected columns of $B$ again for Eqs.~\ref{eq:a} and~\ref{eq:gain} only. Decisions use the original offsets. For nonzero $B$, define
 \begin{equation}
-d_{ij}(\ell)=\bar S_{\ell i}-\bar S_{\ell j}
-=\alpha_i-\alpha_j+\beta_{\ell i}-\beta_{\ell j}
-  +\bar\epsilon_{\ell i}-\bar\epsilon_{\ell j}.
-\label{eq:gap}
+ a=\frac{\langle Q,B\rangle}{\|B\|_F^2},
+ \qquad \langle Q,B\rangle=\sum_{\ell,j} Q_{\ell j}B_{\ell j}.
+ \label{eq:a}
 \end{equation}
-The task, shared-language, and task-language terms cancel. We call a
-pair a \emph{severity reversal} when observed gaps have opposite signs
-in two languages. This rules out one observed ordering of severity
-that fits every language. It does not rank evaluator quality: higher
-scores can simply mean greater leniency.
+Here $\|B\|_F^2=\langle B,B\rangle$ sums the squared entries. The coefficient $a$ measures how much of the fitted interaction persists in the same direction. Expanding the square gives
+\begin{equation}
+ \|Q\|_F^2-\|Q-B\|_F^2=(2a-1)\|B\|_F^2.
+ \label{eq:gain}
+\end{equation}
+CBC therefore reduces the squared interaction exactly when $a>1/2$. Correlation alone can mislead. If $Q=B/3$, subtracting $B$ leaves $-2Q$, twice the original magnitude. We use $a$ to explain mean scores. It cannot predict individual decisions.
 
-%=====================================================================
-\section{Results}
-\label{sec:results}
+\paragraph{Why squared error can mislead.}
+Let $H_{t\ell}$ be a reference score shared by all judges for item $t$ in language $\ell$. Since $\sum_j B_{\ell j}=0$ on the full panel, the reference cancels in the difference
+\begin{align}
+ &\sum_j \big[(Y_{t\ell j}-H_{t\ell})^2
+       -(\widetilde Y_{t\ell j}-H_{t\ell})^2\big]\nonumber\\
+ &\qquad=2\sum_j Y_{t\ell j}B_{\ell j}-\sum_j B_{\ell j}^2.
+ \label{eq:gold}
+\end{align}
+The change in mean squared error across equally weighted judges is independent of the reference. Section~\ref{sec:evidence} checks individual decisions instead.
 
-Localizing the judging inputs changes evaluators' relative severity. We first test
-that result, then examine its effect on threshold decisions.
+\section{A Multilingual Code Evaluation Panel}
+\label{sec:data}
 
-\subsection{Language reverses which evaluator is more severe}
+\paragraph{Tasks and judges.}
+The 55 DevAI coding tasks have 3--14 requirements each. We reuse 4,950 reviews in English, Arabic, Turkish, Chinese and Hindi \citep{mahmood2026} and add 2,970 in Japanese, Spanish and Swahili. Our judges are \gpt{}, \modelb{}, Claude Sonnet 4.6, Gemini 3 Flash Preview, DeepSeek-V3.2 and Qwen3.5-9B.
 
-Seven of fifteen evaluator pairs reverse their average severity order
-across languages (Table~\ref{tab:rev}). The table's witness languages are selected from 28
-possible pairs and are descriptive, so we test the total reversal count.
-We fit an additive task, language, and evaluator null, permute its residuals
-over languages independently within each (task, evaluator) group,
-and add the fitted values back on 1{,}000 draws. This diagnostic assumes
-residual exchangeability across languages, a stronger condition than
-Proposition~\ref{prop:bound}. The
-null has a median of one reversal and a maximum of three, against seven
-observed (permutation $p=0.001$). Figure~\ref{fig:heat} shows the interaction:
-GPT-4o is $-20.6$ points in Spanish and $+11.8$ in English, relative to its
-own mean and the shared language effect. Pointwise 95\% bootstrap intervals exclude zero
-for 34 of 48 cells. The permutation test applies to the total reversal
-count, not to each selected witness pair. The cell intervals are not
-multiplicity-adjusted; gate analyses are exploratory.
+\paragraph{Fixed code.}
+For a given task, all languages, judges and archive labels (MetaGPT, GPT-Pilot and OpenHands) share the same file paths and hashes. These labels refer to one codebase per task. In 52 minimal implementations, Python files quote 180 of 365 English requirements verbatim. Of 52,560 verdicts, 5,749 mention \texttt{REQUIREMENT\_CRITERIA}. Only task 39 has a saved OpenHands trace (34 steps, \texttt{gpt-4o-2024-05-13}). We cannot verify every file's origin or what each judge saw.
 
-\begin{table}[t]\centering\small
-\setlength{\tabcolsep}{3pt}
-\caption{Seven evaluator pairs reverse severity order. Gaps are mean
-score differences for the first evaluator.}
-\label{tab:rev}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\begin{figure*}[t]
+\centering
+\input{figures/archive}
+\caption{(A) Mean score gap on 55 tasks. Only in Spanish does \gpt{} score lower than \modelb{}. (B) Disagreements resolved minus those introduced at 25, over 1,540 language pairs per judge. Negative values mean more disagreements.}
+\label{fig:archive}
+\end{figure*}
+
+\paragraph{Localized inputs.}
+We vary the language of the query, requirements and judge instructions together. The translation script defaults to GPT-4o, also a judge, and asks it to preserve identifiers. Native speakers reviewed all eight versions for fluency and technical fidelity. Translation and review logs are incomplete.
+
+\paragraph{Scoring.}
+The judge searches files for each requirement. The parser credits replies containing \texttt{<SATISFIED>}, including eight with both tags. Empty or failed replies earn no credit. We average the percentage credited over three reviews per cell, yielding $55\times8\times6=2{,}640$ scores from 7,920 reviews. We leave adjusted scores unclipped. To test partial completion, we fixed a strict threshold of 25 before Studies B and C. We also check 10 and 50.
+
+\paragraph{Metrics.}
+We rank judges by mean score per language and average Kendall's $\tau_b$ over 28 language pairs. A reversal occurs when two judges' mean score gap changes sign. A judge's \emph{spread} is its highest minus lowest pass rate across languages, in percentage points. We average spread over judges. A \emph{disagreement} occurs when a judge passes a task in one language and fails it in another ($55\times6\times28=9{,}240$ comparisons).
+
+\section{Transfer to Other Tasks}
+\label{sec:archive}
+
+\subsection{How widespread are reversals?}
+
+Seven of 15 judge pairs reverse order across languages. \gpt{} gives higher mean scores than \modelb{} in every language except Spanish (Figure~\ref{fig:archive}A). The same pairs reverse after standardizing scores within each task and language or applying the transformations in Section~\ref{sec:gates}.
+
+We resample tasks 10,000 times. The 95th percentile of the largest absolute change across 120 gaps (15 pairs in eight languages) is 8.62 points. Three pairs exceed this band in both directions. \gpt{} reverses against both \modelb{} and Gemini 3 Flash Preview. \modelb{} reverses against Claude Sonnet~4.6.
+
+The analogous band for 48 offsets ($\pm3.49$ points, 5,000 draws) includes zero for 25 cells and gives $[-24.1,-17.1]$ for \gpt{} in Spanish. Both bands condition on recorded calls and assume exchangeable tasks.
+
+\paragraph{Omitting judges.}
+At 25, \gpt{} passes 50 of 55 tasks in Hindi and six in Spanish, its two extremes. Omitting \gpt{} leaves three reversals in ten pairs and cuts the largest absolute offset from 20.6 to 8.0 points. Qwen3.5-9B scores zero in 361 of 440 task--language pairs and accounts for all 2,301 empty replies. Omitting it leaves seven reversals in ten pairs.
+
+\paragraph{Input checks.}
+In the logged inputs, text in backticks differs from English in 28 of 385 translations. All occur on six tasks whose English records differ from current files. Excluding them leaves seven reversals, three beyond the recomputed 9.15-point band.
+
+\subsection{Which decisions change?}
+\label{sec:gates}
+
+We hold out each task in turn and fit on the other 54. At 25, CBC changes 155 of 2,640 decisions, each affecting seven language pairs. It resolves 548 disagreements and creates 385, reducing the rate from 16.3\% to 14.5\% (Table~\ref{tab:gates}).
+
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-\textbf{Pair} & \multicolumn{2}{c}{\textbf{Gaps (pts)}}\\
+Judges & Pairs & Raw & CBC & Cons. \\
 \midrule
-GPT-4o vs.\ GPT-5.4 & En $+35.6$ & Es $-11.2$\\
-GPT-4o vs.\ Gemini 3 Flash Preview & En $+9.5$ & Es $-32.8$\\
-GPT-4o vs.\ Claude Sonnet 4.6 & Hi $+30.7$ & Es $-7.2$\\
-GPT-4o vs.\ DeepSeek-V3.2 & En $+32.4$ & Es $-4.3$\\
-GPT-5.4 vs.\ Claude Sonnet 4.6 & Ja $-9.0$ & Sw $+10.7$\\
-GPT-5.4 vs.\ DeepSeek-V3.2 & Zh $-5.0$ & Sw $+14.3$\\
-Claude Sonnet 4.6 vs.\ DeepSeek-V3.2 & Ar $+8.5$ & Hi $-4.5$\\
+\multicolumn{5}{@{}l}{\emph{All eight languages}}\\
+All six judges & 9,240 & 1,503 & 1,340 & 1,342\\
+Omit GPT-4o & 7,700 & 885 & 831 & 841\\
+Omit Qwen3.5-9B & 7,700 & 1,462 & 1,321 & 1,319\\
+Omit both & 6,160 & 844 & 792 & 796\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{English and Spanish only}}\\
+Four judges & 220 & 64 & 40 & 35\\
+Omit GPT-4o & 165 & 22 & 21 & 21\\
 \bottomrule
 \end{tabular*}
-\par\smallskip\parbox{\columnwidth}{\footnotesize En = English; Es = Spanish;
-Hi = Hindi; Ja = Japanese; Sw = Swahili; Zh = Chinese; Ar = Arabic; Tr = Turkish.
-Each row uses its most opposed language gaps.}
+\caption{Disagreements at 25 among pairs of languages. We refit each panel. Cons.\ denotes Conservative CBC.}
+\label{tab:gates}
 \end{table}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{figures/fig2_interaction.pdf}
-\caption{Centered language-by-evaluator interaction (score points) on
-fixed code. Positive values mean higher scores. Language abbreviations
-are defined under Table~\ref{tab:rev}; evaluator short labels are
-defined in \S\ref{sec:setup}.}
-\Description{A six-by-eight heatmap shows the centered score interaction
-for each evaluator and language.}
-\label{fig:heat}\end{figure}
+\paragraph{Fewer switches.}
+Conservative CBC changes 73 decisions (42 new passes, 31 new failures), resolving 322 disagreements and creating 161. Its disagreement rate is 1.74 percentage points below raw [0.95, 2.54] and 0.02 above CBC [$-0.78,0.80$]. The 95\% intervals resample tasks 10,000 times with predictions fixed. They omit uncertainty from choosing $2u$ on the archive and pilot (Section~\ref{sec:controls}).
 
-\subsection{Held-out ranking consistency}
-\label{sec:ranking}
-We evaluate CBC on tasks omitted from each of 1{,}000 bootstrap fitting
-samples, while all eight languages remain observed. The reported
-percentile intervals are computed across these task-bootstrap fits and their corresponding omitted-task evaluations. The metric is mean
-pairwise Kendall $\tau$ between language-specific evaluator
-\emph{severity} rankings, over all 28 language pairs. Cross-language agreement is a target-aligned diagnostic: CBC is designed
-to remove stable language-by-evaluator offsets. The held-out analysis
-tests whether those offsets persist across omitted tasks rather than only
-describing the fitting sample; it does not establish that the removed
-variation is erroneous.
-On DevAI, it rises from $0.650$ to $0.902$ (Table~\ref{tab:ranking}).
-ComBat was developed for microarray batch correction using empirical-Bayes
-location and scale estimates \citep{johnson2007combat}. Our
-ComBat-inspired comparator treats language as a batch, shrinks one
-residual location and scale per language toward zero and one, and restores
-evaluator main effects. It uses simpler pooling than standard ComBat and
-does not fit language-by-evaluator interactions. Quantile normalization
-\citep{bolstad2003comparison} maps each evaluator column's ordered
-language means to a common distribution fitted across evaluator columns;
-ties receive averaged target values. Both comparators fit on in-bag tasks
-and apply the fitted adjustments to omitted-task means. CBC instead
-subtracts interaction offsets while retaining language and evaluator
-main effects. The ComBat-inspired adjustment gives nearly the same
-agreement as raw scoring (equal at three decimals), and this quantile
-adaptation performs worse. The paired CBC minus ComBat-inspired difference
-is positive in all 1{,}000 bootstrap replicates.
-These rankings measure which evaluator awards higher scores, not which
-one judges code more accurately.
+Protecting ties alone leaves 1,342 disagreements with 143 switches. Keeping the 73 non-tie switches farthest past the threshold leaves 1,346.
 
-On a separate M-RewardBench preference panel
-\citep{gureja-etal-2025-rewardbench}, we collected pointwise 1--5 scores
-for the chosen and rejected response of the first 1{,}500 dataset IDs
-(805 \texttt{alpacaeval-easy}, 695 \texttt{alpacaeval-hard}), aligned across
-English, Arabic, Turkish, Chinese, Hindi, Japanese, and Spanish,
-using GPT-4o, GPT-5.4, Claude Sonnet 4.6,
-Gemini 3 Flash Preview, and DeepSeek-V3.2. The resulting
-10{,}500 language-item instances define 105{,}000 pointwise score slots.
-Thirty-five of the 52{,}500 evaluator-item-language margins are missing
-from the saved score table; the analysis averages available margins
-within each cell, excluding missing scores from weighted denominators.
-CBC acts on chosen-minus-rejected score margins, which measure preference
-strength rather than evaluator severity. Under the same
-bootstrap fit and omitted-item evaluation, mean cross-language $\tau$
-rises from $0.430$ to $0.900$ (Table~\ref{tab:ranking}). An adapted
-judge-aware Bradley--Terry--Luce (BTL) comparator
-\citep{xu2026judgeaware} obtains $0.405$. The cited model fits latent
-rankings with judge-specific discrimination parameters. Our adaptation
-converts differences between evaluator preference margins into pairwise
-wins, fits evaluator rankings separately per language, and uses the
-easy/hard dataset strata for discrimination parameters. It fits directly
-on omitted-item comparisons, excluding missing margins and assigning
-exact ties half a win. CBC learns continuous-margin interactions on
-in-bag items. Thus this adaptation compares ranking procedures with
-different targets and fitting data; it does not establish superiority
-over the original judge-aware calibration framework.
-The instance source and
-score-collection protocol differ from DevAI, so this result shows
-ranking consistency on another panel, not fixed-code attribution.
+\paragraph{Panel composition.}
+\gpt{} accounts for 116 of 163 net disagreements removed by CBC and 83 of 161 by Conservative CBC (Figure~\ref{fig:archive}B). CBC increases disagreement for three judges. The four judges in Table~\ref{tab:gates} and Section~\ref{sec:controls} are \mbox{\gpt{}}, \mbox{\modelb{}}, Claude Sonnet 4.6 and Gemini 3 Flash Preview.
 
-\begin{table}[t]\centering\small
-\setlength{\tabcolsep}{3pt}
-\caption{Held-out cross-language ranking agreement. Values are mean
-Kendall $\tau$ with 95\% percentile bootstrap intervals.
-Bold marks the highest mean per panel.}
-\label{tab:ranking}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llcc@{}}\toprule
-\textbf{Panel} & \textbf{Method} & $\boldsymbol{\tau}$ & \textbf{95\% interval}\\\midrule
-DevAI & Raw & 0.650 & [0.610, 0.714]\\
- & ComBat-inspired & 0.650 & [0.610, 0.714]\\
- & Quantile & $-0.097$ & [$-0.119,-0.068$]\\
- & CBC & \textbf{0.902} & [0.795, 0.968]\\\midrule
-M-RewardBench & Raw & 0.430 & [0.371, 0.486]\\
- & Adapted BTL & 0.405 & [0.352, 0.467]\\
- & CBC & \textbf{0.900} & [0.790, 1.000]\\
-\bottomrule\end{tabular*}
-\end{table}
+Fitting CBC separately reduces disagreements from 478 to 420 on the original five languages and from 156 to 130 on the added three. Rescoring without the 180 quoted requirements leaves six reversals and 1,994 disagreements raw, 1,923 with CBC and 1,894 with Conservative CBC. This changes score increments but leaves the quoted text visible.
 
-On the full fitting panels, CBC yields $\tau=1$ by construction:
-the corrected evaluator means differ between languages only by a shared
-additive shift, so their severity or preference-strength rankings coincide.
-The omitted-item results in
-Table~\ref{tab:ranking} are the relevant stability checks.
-A leave-one-language-out DevAI diagnostic rises only from $0.649$ to
-$0.740$ when the unseen language receives zero estimated interaction.
-It does not establish transfer to unseen languages.
+\paragraph{Threshold and scale.}
+Both rules reduce disagreement at 10 and 50 overall. Without \gpt{}, CBC increases it at 10 (1,299 to 1,346). At 25, subtracting $g_\ell$ leaves 1,544 disagreements and cell centering 1,289 (172 switches). CBC on the arcsine square-root and clipped logit scales leaves 1,409 and 1,959, respectively.
 
-\subsection{Model checks and ablations}
-We fit Eq.~\ref{eq:model} to all 7{,}920 framework-level observations
-with framework fixed effects. A simplified version without
-$\gamma(t,\ell)$ has $R^2=0.691$; including task-language terms gives
-$R^2=0.705$. This modest in-sample increase of $0.015$ is descriptive;
-adding terms improves training fit by construction. Unexplained variation
-warns against treating the interaction as a complete causal account.
+\subsection{Matched comparisons and uncertainty}
+\label{sec:baselines}
 
-Table~\ref{tab:ablations} shows two checks from the DevAI data.
-We enumerate every evaluator subset at each pool size, using 100
-task-bootstrap replicates per subset. Mean held-out $\tau$ stays near
-$0.90$, but two-evaluator subsets vary much more than larger subsets.
-For each task count $n\in\{10,20,30,40,55\}$, we run 100 replicates
-with RNG seed 107. Each replicate selects $n$ of the 55 tasks uniformly
-without replacement, then bootstraps $n$ draws within that subset.
-CBC fits on those draws and evaluates omitted tasks from the same subset.
-Selection is not stratified by task category; each task has equal selection
-probability, so category coverage can vary between replicates.
-It shows the estimate
-approaching the full-panel interaction as the number of tasks grows.
-The mean absolute difference falls from 2.01 points with 10 tasks to
-0.67 with 55 tasks (Table~\ref{tab:ablations}); the full-panel interaction
-is a reference estimate, not ground truth. The $n=55$
-value in that experiment differs slightly from the 1,000-replicate
-headline because the two loops use independent seeds and protocols.
-Splitting requirements by type also gives a larger consistency gain
-for model-construction and evaluation-metric checks ($0.737$ to $0.840$)
-than for data-loading and training checks ($0.770$ to $0.789$).
-These are descriptive ablations, not evidence
-that semantic requirements have a uniquely causal language effect.
+We fit each method on the same 1,000 bootstrap samples of 55 tasks and test on omitted tasks (Table~\ref{tab:matched}).
 
-\begin{table}[t]\centering\small
-\setlength{\tabcolsep}{3pt}
-\caption{DevAI evaluator and task-count ablations, with 100 bootstrap
-replicates per evaluator subset or task count. Tasks are sampled uniformly.
-Beta difference is mean absolute difference from the full-panel estimate.}
-\label{tab:ablations}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}\toprule
-\textbf{Evaluators $m$} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6}\\
-Mean $\tau$ & 0.901 & 0.907 & 0.900 & 0.898 & 0.911\\
-Across-subset sd & 0.206 & 0.105 & 0.075 & 0.044 & --\\\midrule
-\textbf{Tasks $n$} & \textbf{10} & \textbf{20} & \textbf{30} & \textbf{40} & \textbf{55}\\
-Mean $\tau$ & 0.759 & 0.838 & 0.853 & 0.891 & 0.906\\
-Replicate sd & 0.103 & 0.061 & 0.057 & 0.054 & 0.051\\
-Mean beta diff. (pt) & 2.01 & 1.43 & 1.11 & 0.91 & 0.67\\
-\bottomrule\end{tabular*}
-\end{table}
-
-We test panel incompleteness using the saved scores. In 500 simulations per rate,
-we independently remove task--language--evaluator cells with probability
-0.05 or 0.10. Relative to the complete-panel estimate, mean absolute
-interaction error is 0.34 or 0.51 points using available cell means,
-and 0.23 or 0.33 after fitting task and cell fixed effects. This tests
-random missingness only; it does not extend Proposition~\ref{prop:identify}
-to systematic gaps. Task-specific centered interactions vary, with a
-root-mean-square deviation of 6.5 points from the pooled estimate.
-The GPT-4o Spanish interaction is negative for all 55 tasks, but these
-residuals mix judge noise with genuine task variation.
-
-\subsection{Framework comparisons are descriptive}
-
-The three developer-agent frameworks have close scores. Their largest mean
-gap within a language is 1.50 points. These descriptive means do not establish
-a framework ranking that generalizes across tasks and evaluators.
-The descriptive evaluator-by-framework interaction has a largest
-cell of 1.76 points; the additive
-model is an approximation. Gate decisions depend directly on score levels,
-which we examine next.
-
-\subsection{Gate pass rates vary by 80 percentage points}
-\label{sec:gate}
-
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{figures/fig1_gate_by_language.pdf}
-\caption{Pass rates at gate 25 for the same 55 code tasks. Lines span all
-eight languages. Symbols mark the English reference and GPT-4o's observed
-extremes, Hindi and Spanish; other languages are gray dots.
-Evaluator short labels follow \S\ref{sec:setup}.}
-\Description{Six evaluator rows show language-dependent task pass rates
-from zero to one hundred percent.}
-\label{fig:gate}\end{figure}
-
-For a fixed evaluator on identical code, the fraction of tasks passing a
-satisfaction gate depends heavily on the judging language: at a gate of 25,
-GPT-4o passes 90.9\% in Hindi and 10.9\% in Spanish
-(Fig.~\ref{fig:gate}). We highlight these languages because they give
-GPT-4o's highest and lowest observed gate-25 pass rates; English is the
-reference. They are descriptive examples, not preselected language groups
-or evidence of a language-wide cause. All eight languages enter the
-interaction estimates, reversal search, and consistency metrics.
-Sweeping the threshold, the correction cuts
-across-language spread by 10.6 to 14.2 percentage points at the tested
-gates from 10 to 30, where scores concentrate (Fig.~\ref{fig:sweep}).
-The changes are smaller and can worsen spread at higher gates, where fewer
-tasks pass. For each evaluator, spread is the maximum minus minimum pass
-rate across languages; we report its mean over evaluators.
-
-The direction of the shift differs by evaluator. Comparing the English default
-against the mean of the seven localized conditions at gate 25, GPT-4o becomes
-stricter when the rubric is localized ($-27.9$ percentage points, 95\% CI
-$[-37.7,-18.2]$), while Gemini 3 Flash Preview and GPT-5.4 become
-more lenient
-($+13.9$ $[+7.0,+21.3]$ and $+15.6$ $[+9.4,+22.3]$). The remaining three
-evaluators show contrasts whose intervals include zero. Localizing an
-evaluation harness can tighten or loosen the same gate, with the direction
-depending on the evaluator. A single language adjustment
-cannot remove shifts that differ in sign across evaluators.
-
-A shift shared by all evaluators survives double centering. Its estimated
-range is 8.6 points across the eight languages, from Hindi $+5.3$ to Spanish
-$-3.3$. It can be centered, but human labels are needed to judge whether
-that improves accuracy.
-
-
-\subsection{Comparison with simpler corrections}
-
-\begin{figure}[t]\centering
-\includegraphics[width=\columnwidth]{figures/fig3_gate_sweep.pdf}
-\caption{Mean pass-rate spread across languages as the gate changes.
-The shaded range marks gates 10--30. Curves use the saved score panel.}
-\Description{Two lines show raw and interaction-corrected language spread
-over quality gates from ten to seventy.}
-\label{fig:sweep}\end{figure}
-
-The gate endpoint can change under any score transformation.
-Table~\ref{tab:base} compares the interaction correction with centering each
-language by its overall mean. The interaction correction gives the lowest spread at
-each shown gate. In the full panel, gate-25 spread falls from 27.9 to 16.4
-percentage points. When we fit on bootstrap samples and evaluate on omitted
-tasks, the mean reduction is 8.7 percentage points (95\% percentile interval
-$[3.8,14.0]$; 998 of 1{,}000 replicates are positive). This is evidence of
-more consistent gates, not more accurate judgments.
-
-\begin{table}[t]\centering\small
-\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.05}
-\caption{Mean language spread in gate pass rates (percentage points) on the
-full panel. Bold marks the lowest spread at each gate.}
-\label{tab:base}
+\begin{table}[t]
+\centering\small
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
 \toprule
-\textbf{Correction} & \textbf{Gate 10} & \textbf{Gate 25} & \textbf{Gate 50}\\
+Method & Mean scale & $\tau_b\ \uparrow$ & Spread (pp) $\downarrow$\\
 \midrule
-None (raw)            & 34.8 & 27.9 & 12.1\\
-Per-language centering & 39.4 & 28.5 & 12.7\\
-CBC ($\hat\beta$) & \textbf{21.5} & \textbf{16.4} & \textbf{7.6}\\
-\bottomrule
-\end{tabular*}\end{table}
-
-\subsection{Robustness}
-\label{sec:robust}
-
-\begin{table*}[t]\centering\small
-\caption{Evaluator behavior and leave-one-evaluator-out sensitivity.
-Mean score and zero rate use each evaluator's 440 task-level cells.
-Interaction magnitudes are score points. Bold identifies GPT-4o's effect
-and Qwen3.5-9B's zero-score concentration, not evaluator quality.}
-\label{tab:panel}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
-\toprule
- & \multicolumn{3}{c}{\textbf{Full panel}} & \multicolumn{2}{c}{\textbf{After removing this evaluator}}\\
-\cmidrule(lr){2-4}\cmidrule(lr){5-6}
-\textbf{Evaluator} & \textbf{Mean score} & \textbf{Zero cells (\%)} & \textbf{Own} $\max|\hat\beta|$ & \textbf{Reversing pairs} & \textbf{Panel} $\max|\hat\beta|$\\
-\midrule
-Gemini 3 Flash Preview & 42.9 &  2.7 &  9.3 & 6/10 & 20.1\\
-GPT-4o   & 33.2 &  6.1 & \textbf{20.6} & \textbf{3/10} & \textbf{8.0}\\
-GPT-5.4  & 16.8 & 22.7 &  8.4 & 4/10 & 19.2\\
-Claude Sonnet 4.6 & 15.4 & 23.4 &  7.4 & 4/10 & 19.7\\
-DeepSeek-V3.2 & 12.2 & 33.0 &  5.7 & 4/10 & 19.7\\
-Qwen3.5-9B &  3.6 & \textbf{82.0} &  4.8 & 7/10 & 20.2\\
+Raw & 0 & .650 & 30.6\\
+CBC & 1 & .902 & 21.8\\
+Empirical Bayes & .950 & .902 & 22.5\\
+Random effects & .961 & .903 & 22.4\\
 \bottomrule
 \end{tabular*}
-\end{table*}
+\caption{Means on omitted tasks over 1,000 splits. Scale multiplies $B$. Spread is in percentage points at 25.}
+\label{tab:matched}
+\end{table}
 
-Leaving out each task in turn moves
-$\max|\hat\beta|$ within $[20.2,20.9]$, and no single task moves it by more
-than 0.4 points. Table~\ref{tab:panel} shows that removing GPT-4o
-reduces reversals from 7/15 to 3/10
-pairs and the largest interaction from 20.6 to 8.0 points. Removing any
-other evaluator leaves the largest interaction at 19.2 points or more.
-Qwen3.5-9B is a separate concern: it awards zero on 82.0\% of cells and
-has scores concentrated at zero, so we also check the panel without it.
-Of 52{,}560 requirement judgments, 4.6\% lack a parseable tag or are empty, and
-2{,}301 of those 2{,}410 cases are empty Qwen3.5-9B responses: 62\% of its Spanish
-requirements and 67\% of its Swahili ones. The released parser scores those
-empty strings unsatisfied. Excluding Qwen3.5-9B, the noncompliance rate is 0.12\%,
-and GPT-4o's Spanish missing-tag rate is 0.5\%, so missing tags do not
-explain the 20.6-point cell. We retain Qwen3.5-9B because parser-visible
-failures are part of the released protocol's behavior, and report
-reduced-panel analyses to check the effect of this zero-score concentration.
+Each baseline rescales $B$ once per draw. Empirical Bayes uses effective sample size. The crossed random effects model assumes equal contrast variance and weights by task frequency.
 
-Because four of the seven reversals involve GPT-4o, we repeat the analysis
-without it. Among the five remaining evaluators, the largest interaction is
-Gemini 3 Flash Preview in Arabic at $+8.0$ points (95\% CI $[6.3, 9.9]$), and gate spread still
-falls from 27.6 to 21.5 points at a gate of 10 and from 17.5 to 13.8 at 25. The
-largest interaction is roughly 39\% of its full-panel size.
+All three methods give similar gains in rank agreement and spread. Without Qwen3.5-9B, CBC raises $\tau_b$ from .478 to .854.
 
-Because both the requirement text and the judge instructions are localized,
-$\hat\beta$ still mixes judge behavior with specification-translation quality.
-A control that keeps benchmark text localized and varies judge-instruction
-localization was previously run at 20-task, two-language, one-evaluator scale
-\citep{mahmood2026multilingualpromptlocalizationagentasajudge} and found a
-large Hindi/Arabic asymmetry. That control is not extended to this panel,
-so it cannot separate these sources across our eight languages and six
-evaluators.
+Mean disagreement falls by 1.51 percentage points with CBC (central 95\% of splits, 0.03 to 2.98) and by 0.63 without \gpt{} ($-0.54$ to 1.97).
 
-An additive model on $[0,100]$ can strain linearity at the floor. Recovering
-$\hat\beta$ after an arcsin-square-root transform of the satisfaction
-proportion agrees with the linear matrix (Spearman $0.97$; no sign flips among
-cells with $|\hat\beta|\ge 1$), and the gate-25 spread reduction remains
-11.5 points when corrected angles are clipped to $[0,\pi/2]$ before mapping
-back to scores. A percentile-rank transform agrees similarly (Spearman $0.95$).
-A logit link does not: it flips five of those cells and widens gate spread,
-because Qwen3.5-9B's pile-up at zero is mapped to large logit residuals. We keep the
-linear correction for the gate endpoint; the logit sensitivity check shows
-that conclusions need not survive every transformation.
+\paragraph{Changing the task mix.}
+Residuals $\dc Y_t-B$ have root mean square (RMS) 6.50 points, including noise, versus 5.54 for $B$. We exclude task 52 for conflicting requirement counts. Fitting on the 19 tasks with up to six requirements cuts interaction RMS on the other 35 from 5.44 to 2.36. Reversing the split gives 6.05 to 2.36.
 
-Double centering removes the variation that cross-language consistency
-measures penalize. A higher consistency score therefore cannot show that the
-removed term was error. The next section tests repeat-run variation;
-\S\ref{sec:anchor} explains why the available human labels cannot support
-the planned requirement-level accuracy test with the saved judgments.
+\paragraph{Incomplete panels.}
+Masking 10\% of scores at random changes $B$ by 0.65 points RMS. Predicting a missing cell mean from additive effects gives 7.60 points RMS error.
 
-%=====================================================================
-\section{Replication}
-\label{sec:repl}
-
-The released panel holds one judgment per (evaluator, language, framework,
-task) cell. It therefore cannot separate repeat-call variation from a
-stable language effect. We measure that variation with new calls.
-
-We reran a stratified subset chosen before any call was made: 10
-tasks spread across the requirement-count distribution, all eight languages,
-all six evaluators, three repeats, and the MetaGPT arm only (1{,}440 calls).
-The reruns reuse the released judging workflow and parser; text judging
-calls request temperature $0$ and top-$p$ $0.9$. The manifest seed is recorded and is not sent to the
-provider. The decision rule was fixed before the reruns: retain the magnitude
-claim only if the test--retest standard deviation $s$, averaged over tasks,
-languages, and evaluators, is below one quarter of the largest interaction
-$B$. This practical criterion requires the largest interaction to exceed
-average repeat-call variation by a factor of four.
-Otherwise the claim is qualified or withdrawn as specified in the
-analysis script.
-
-The 1{,}440 calls completed. We compute a sample standard deviation across
-the three repeats for each task--language--evaluator cell, then average
-those standard deviations. Mean test--retest sd is $s=4.08$ points against
-$B=20.61$, a ratio of $0.20$, so the prespecified rule passes. The largest
-mean sd for one language-by-evaluator cell is 10.9 points; individual tasks
-can be noisier. This is a 10-task MetaGPT slice, not a repeat of the full
-55-task, three-framework panel. Across languages, mean cell sd ranges
-from 3.09 points in English to 5.06 in Spanish; this slice cannot
-establish a language-resource trend.
-
-%=====================================================================
-\section{Is the Removed Term Error?}
-\label{sec:anchor}
-
-Exceeding repeat-call variation does not prove the interaction is error:
-it may encode language-dependent judging competence. DevAI supplies expert
-satisfaction labels \citep{zhuge2024agentjudge}; the local export has
-1{,}098 judgments over 55 tasks and three agents. Only 36.5\% are satisfied,
-so always predicting unsatisfied gives 63.5\% accuracy. A human-label test
-should compare paired requirement decisions using balanced accuracy and
-Matthews correlation, retaining requirements and frameworks together in
-task resampling. Matching aggregate human satisfaction rates cannot
-establish correctness. Since requirements and human labels are in English,
-results should be reported with and without English.
-
-This submission cannot run that test. The export has five human-label
-requirements and four evaluator requirements for
-\path{52_Devin_AI_Trains_an_AI} in each agent workspace, and the saved
-judgments contain binary verdicts without a continuous requirement-level score
-from which to compute corrected verdicts. Reporting a pooled
-balanced-accuracy difference would require reindexing a requirement or
-inventing scores. The artifact records this blocked test. Comparing task
-scores with aggregated human satisfaction would address a coarser,
-currently untested target.
-
-M-RewardBench supplies gold preferences. A prior analysis reported a
-panel-mean agreement gain from 68.7\% to 76.6\% after CBC. Auditing its
-700 sampled item-language margins identifies a numerical tie artifact:
-55 apparent flips have zero raw margins and tiny positive corrected
-residuals. Three incomplete-cell margins differ slightly without changing
-decisions. Using the same absolute-margin tie tolerance of $10^{-9}$,
-agreement is 68.7\% before and after CBC. Proposition~\ref{prop:identify}
-gives panel-mean invariance for complete panels. We retract the earlier
-accuracy gain and make no human-accuracy claim for CBC.
-
-%=====================================================================
-\section*{Limitations}
-
-The evidence covers 55 tasks from one code-evaluation family and six
-evaluator routes. Repeat calls cover only 10 MetaGPT tasks, with some
-task-level standard deviations far above the pooled mean; the largest
-interaction depends on GPT-4o. The external panel covers two AlpacaEval
-subsets and has 35 missing margins, so complete-panel identification is
-not exact for its available-case analysis. Without an instruction-only
-control at this scale, $\hat\beta$ combines judge behavior with translation
-quality. The human-label test is blocked by a requirement mismatch and
-binary-only judgments; this is not evidence of a null accuracy effect.
-CBC leaves shared language shifts intact, and human labels are needed to
-assess whether removing them improves accuracy. The additive model also
-strains near the score floor: arcsin-square-root checks agree with the
-linear results, but the logit check does not. Corrected scores are not
-ground truth. Deployments should refit and monitor the interaction when
-judge versions change; this panel cannot establish temporal stability.
-
-%=====================================================================
-\section*{Conclusion}
-
-Localizing judging inputs can reverse evaluator severity and alter quality
-gates on identical code. CBC estimates the language-by-evaluator
-interaction without labels, with a task-level bound allowing dependence
-within tasks. Removing it improves held-out ranking consistency on DevAI
-and a separate preference panel, and makes individual-evaluator gates more
-consistent. The largest interaction exceeds mean repeat-call variation
-in the sampled slice. Fixed code narrows attribution to the judging setup,
-but translation differences remain mixed with judge behavior. Panel means
-are preserved, and improved judging accuracy remains unestablished.
-
-\section*{Reproducibility}
-Results in \S\ref{sec:results} were recomputed from saved matrices at the
-reported precision; the artifact documents rare numerical rank-tie
-differences. It includes preference scores, the corrected human-anchor
-audit, and the 1{,}440-call MetaGPT rerun with its prespecified decision
-file, model routes, and decoding metadata. Human labels come from the
-public MIT-licensed \texttt{human\_as\_a\_judge} release. The original
-codebase records Python 3.11, a Poetry lockfile, and DevAI implementation
-version 0.1.5. Missing original hardware and provider snapshots prevent
-exact provider-level replay. Rerun metadata cover 1{,}000 of 1{,}440 saved
-score records; saved-score recomputation remains available.
-AI-assisted tools were used for wording edits and to assist with
-implementation of analysis and figure-generation code. The authors
-specified and verified the design, methodology, calculations, and claims,
-and remain responsible for the work. Further disclosure and available
-prompts accompany the scripts, score matrices, and replication records.
-
-\section*{Ethics}
-No new human subjects were recruited; the human labels are public. The
-correction has not been validated for languages outside the panel.
-Because a shared
-language shift survives it, corrected rankings should not be treated as ground
-truth without an external anchor.
-The DevAI release is MIT licensed (MIT License, copyright metauto.ai 2024);
-the local implementation is version 0.1.5 as recorded in
-\texttt{pyproject.toml}.
-
-\bibliographystyle{ACM-Reference-Format}
-\bibliography{references}
-
-\end{document}
+\input{findings}

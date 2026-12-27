@@ -1,0 +1,241 @@
+\section{Transfer to Later Evaluations}
+\label{sec:repeat}
+
+For Study A we sorted tasks by requirement count and took the first and every sixth task thereafter. We fit on the other 45 using MetaGPT-labeled scores. Three evaluations per cell gave $10\times6\times8\times3=1{,}440$ scores. We resample the ten test tasks 10,000 times for paired 95\% intervals with the fit fixed.
+
+\paragraph{Across repeats.}
+We threshold repeats separately. For the same judge and task, raw decisions on different repeats disagree 9.31\% of the time within languages and 16.41\% across languages (both directions). The gap is positive on all ten tasks and averages 7.10 percentage points [3.99, 10.64] or 8.01 without \gpt{} and Qwen3.5-9B. CBC changes the full-panel gap by $-0.24$ points [$-1.71,1.11$] and Conservative CBC by $+0.10$ [$-0.20,0.44$].
+
+\begin{figure}[t]
+\centering
+\input{figures/transfer}
+\caption{Projection $a$ (Eq.~\ref{eq:a}) with 95\% task bootstrap intervals. CBC reduces squared interaction for $a>0.5$.}
+\label{fig:transfer}
+\end{figure}
+
+\paragraph{Changes across evaluations.}
+Of the 48 original interactions, 35 retain their sign in the pooled repeats (Spearman $\rho=.482$). The Spanish \gpt{} interaction moves from $-17.5$ to $-7.7$. Projection $a$ falls from 0.919 to 0.419, a change of $-0.500$ [$-0.614,-0.374$]. All four intervals for later calls include 0.5 (Figure~\ref{fig:transfer}). Without \gpt{}, the pooled estimate is 0.772 [0.492, 1.068]. CBC reduces interaction RMS from 5.41 to 2.50 on the original scores and raises it from 4.54 to 5.01 on pooled repeats.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Mean $\tau_b$ $\uparrow$} & \multicolumn{3}{c}{Disagreements $\downarrow$}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Scores & Raw & CBC & Raw & CBC & Cons.\\
+\midrule
+Original & .612 & .786 & 323 & 299 & 306\\
+Repeat 1 & .390 & .505 & 288 & 279 & 291\\
+Repeat 2 & .467 & .390 & 272 & 246 & 269\\
+Repeat 3 & .454 & .410 & 273 & 248 & 259\\
+\midrule
+Pooled & .424 & .471 & 205 & 221 & 224\\
+\bottomrule
+\end{tabular*}
+\caption{The same 45-task fit, 480 decisions and 1,680 language pairs per row at 25. The pooled row thresholds the mean of three scores per cell.}
+\label{tab:rerun}
+\end{table}
+
+\paragraph{Pooling.}
+CBC reduces disagreements on each repeat but improves rank agreement only on the first (Table~\ref{tab:rerun}). After pooling, disagreement rises by 0.95 points [$-1.61,3.39$] for CBC and 1.13 [$-0.12,2.80$] for Conservative CBC. CBC changes 16 decisions. Conservative CBC changes five, resolving eight disagreements and creating 27.
+
+\paragraph{Recalibration.}
+We fit on five tasks and test on the other five for all 252 splits (Table~\ref{tab:refresh}). With pooled training scores, Conservative CBC gives 11.97\% disagreement versus 12.20\% raw (125 splits lower, 71 tied, 56 higher). Training on individual repeats gives 11.96\%, 12.14\% and 12.37\%.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Disagreement (\%)} & \multicolumn{2}{c}{Switches}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Rule & Original & Pooled & Original & Pooled\\
+\midrule
+Raw & 12.20 & 12.20 & 0 & 0\\
+CBC & 14.44 & 11.46 & 11.07 & 6.36\\
+Margin $u$ & 12.97 & 11.69 & 4.85 & 3.32\\
+Cons.\ ($2u$) & 12.54 & 11.97 & 2.80 & 1.63\\
+\bottomrule
+\end{tabular*}
+\caption{Means over 252 splits by training scores. Both fits use the same 240 pooled test decisions (840 language pairs) per split.}
+\label{tab:refresh}
+\end{table}
+
+The logs do not establish whether code and model versions stayed fixed across calls.
+
+\section{Holding the Requirements Fixed}
+\label{sec:controls}
+
+Within each case, only the instruction language varies. Judges may retrieve different evidence for the same English query and requirements.
+
+\paragraph{Bilingual check.}
+Four judges reviewed task 39's saved code and trace and eight new OpenHands cases (SDK 1.63.1, \texttt{gpt-4o-2024-08-06}) three times in English and Spanish. Of 54 judge-pair comparisons across nine cases, 37 tied in at least one language and one reversed.
+
+On task 39, the \gpt{} minus \modelb{} gap went from $-28.6$ in English to $+9.5$ in Spanish. A reader given a worked example credited five of seven requirements. A 54-task CBC fit preserved all 24 passes but raised mean absolute error against that rating from 15.5 to 21.7 points.
+
+\paragraph{When can a decision change?}
+We fit on the other four cases for each of the first five, then on all five for the last four. Neither rule changed any of 216 decisions. In a fresh eight-language run, leave-one-out CBC changed one of 288 decisions and Conservative CBC changed none.
+
+Fitted on those nine cases, CBC changed 11 of 192 decisions on six checkpoints from three new tasks. Nine were ties at 25. No attainable score cleared the conservative margin. A 41-task archive fit allowed seven conservative switches, raising conflicts from 29 to 74.
+
+\subsection{Prospective test on new implementations}
+\label{sec:studyb}
+
+Before generating code for Study B, we fixed seven projects, the rule and a six-judge fit on 25 other archive tasks. The four retained offsets per language need no longer sum to zero.
+
+Before judging, we restarted all runs to remove an unrelated trading instruction. To sample partial solutions near 25, we kept two OpenHands checkpoints per project, including one empty file. Two projects had identical files but distinct traces across stages. Four judges checked 5--8 requirements once per checkpoint and language.
+
+CBC changed 46 of 448 decisions. Conservative CBC changed 22 (five new passes, 17 new failures). All 22 crossings survived every single deletion from the calibration set. Only 20 always cleared the refitted $2u$ margin. With the nine-case fit, CBC changed 16 decisions and Conservative CBC changed none.
+
+Disagreements rose from 146 to 314 with CBC and to 240 with Conservative CBC (Table~\ref{tab:controls}). The conservative increase was 5.99 percentage points [1.98, 10.52] (95\% interval, 10,000 project resamples, fixed fit). Conflicts rose in five projects and held steady in two. Omitting any project leaves an increase of 4.17--6.99 points.
+
+\paragraph{Why did disagreement rise?}
+For unequal scores, Conservative CBC reduced conflicts from 146 to 138. It introduced 102 among equal scores, 100 with identical verdicts on every requirement. All 17 new failures started at two of seven criteria credited.
+
+\paragraph{Exact ties.}
+In Spanish, \gpt{} credited one of eight requirements at one checkpoint and two at the next. Conservative CBC passed the first score (12.5) but failed the second (25). Allowing ties to pass if they cleared the same margin raised conflicts from 240 to 245 (post hoc).
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Measure & Archive & OpenHands & Libraries\\
+\midrule
+Pairs compared & 9,240 & 1,568 & 2,688\\
+Raw & 1,503 & 146 & 76\\
+CBC & 1,340 & 314 & 477--489\\
+Conservative CBC & 1,342 & 240 & 253\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Changes under Conservative CBC}}\\
+Resolved & 322 & 21 & 13\\
+New & 161 & 115 & 190\\
+\quad Same verdicts & N/A & 100 & 173--174\\
+\bottomrule
+\end{tabular*}
+\caption{Disagreements at 25. We fit on 54 tasks in the archive and reuse one 25-task fit for both new panels. The final row counts new conflicts with identical verdicts.}
+\label{tab:controls}
+\end{table}
+
+\paragraph{Did the interaction transfer?}
+On archived code for the same seven tasks, the same judges and fit gave 162 conflicts raw and 138 with Conservative CBC. On new code, counts rose from 48 to 67 at stage one and 98 to 173 at stage two (784 pairs each). Projection $a$ fell from 0.915 on archived code to nearly zero on pooled stages. CBC raised interaction RMS from 1.05 to 6.64. Refitting on four archive judges left 297 conflicts with CBC and 263 with Conservative CBC.
+
+Keeping the 22 non-tie CBC switches farthest past 25 gave 234--238 conflicts across tie breaks versus 240 with Conservative CBC (post hoc).
+
+\subsection{Controlled software tasks}
+
+In Study C we built 24 Python libraries with one function per English requirement (159 total, 6--8 each). After removing functions, 14 libraries retained more than 15\% and at most 40\%. We kept the 25-task fit. The same four judges reviewed code directly once per language without seeing the tests.
+
+After three attempts, 17 of 5,088 verdicts still lacked a valid, unambiguous tag. Across all $2^{17}$ assignments, CBC changed 83--85 decisions and gave 477--489 conflicts (Table~\ref{tab:controls}). Conservative CBC always changed the same 31 of 768 decisions (11 new passes, 20 new failures).
+
+Conservative CBC raised conflicts from 76 to 253, up 6.58 percentage points [4.13, 9.45] by the same bootstrap over libraries. Counts rose in 17 libraries, held steady in six and fell in one.
+
+\paragraph{Identical verdicts.}
+Raw decisions agreed across languages in 89 of 96 library--judge groups. In Figure~\ref{fig:overview}, only English crosses the reversal cutoff, creating seven conflicts. Verdicts matched on every requirement in \mbox{2,321--2,339} pairs, including \mbox{173--174} of the 190 new conflicts.
+
+\paragraph{Transfer checks.}
+Every assignment of missing votes gave $-0.056<a<0.021$, below 0.5. Refitting on four archive judges left 295 conflicts with Conservative CBC. The original fit also increased conflicts under this rule at 10 and 50 in both studies.
+
+\subsection{Can refitting prevent these conflicts?}
+
+In B we held out both checkpoints of each project and fit on the other six projects' mean scores. CBC reduced conflicts from 146 to 133, entirely on two projects. In C, fitting on the other 23 libraries raised conflicts from 76 to \mbox{117--138} with CBC. Conservative CBC changed no decisions in either exploratory test.
+
+We also kept raw decisions whenever Conservative CBC split equal scores for the same judge and code. This requires multilingual scores. It blocked every switch in B and C but retained 46 of 73 archive switches (1,345 conflicts).
+
+\section{A Test with External Preferences}
+\label{sec:preference}
+
+Subtracting the same offset from two answers preserves their within-language gap. Our earlier M-RewardBench analysis adjusted the signed margin (preferred minus rejected) directly, using labels. On omitted items, CBC raised mean cross-language $\tau_b$ for judge rankings by mean margin from .430 to .900 over 1,000 bootstrap samples.
+
+The five judges' offsets sum to zero per language. Among 1,500 items in seven languages, 10,465 groups had all five scores. Strict agreement (a positive mean margin) stayed at 66.46\% for these groups. Five of 35 incomplete groups changed decisions. In a 700-group sample, floating-point errors counted 55 ties as wins. A $10^{-9}$ tolerance gives 68.7\% before and after CBC, correcting our earlier 76.6\%.
+
+\subsection{Comparing scores across languages}
+
+For each item and judge, we compare the preferred answer in one language with the rejected answer in another over all 42 ordered pairs. Ties earn half credit.
+
+We scored the first 2,000 pairs per language from AlpacaEval's easy, hard and length subsets, including the 1,500 above. We used the DevAI languages except Swahili and judges except Qwen3.5-9B (\gpt{} version \texttt{gpt-4o-2024-08-06}). An English prompt requested one 1--5 rating for helpfulness, correctness, relevance, completeness, clarity and safety. Judges saw answers separately without labels, preferred first (temperature 0, top-$p$~1).
+
+Of 140,000 ratings, 218 failed to parse. We kept 1,822 complete items and held out each of 801 English prompts in turn. On the remaining items we averaged both answers per cell to fit CBC without labels. We also tested cell $z$-scores and percentiles with average ranks for ties.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{1pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Method & All & Tied & Untied & $\Delta$ & 95\% CI\\
+\midrule
+Raw & 63.97 & 50.00 & 69.68 & \multicolumn{2}{c}{Reference}\\
+CBC & 63.45 & 48.22 & 69.68 & $-0.52$ & [$-0.61,-0.42$]\\
+Shared shift & 66.39 & 58.14 & 69.76 & $+2.42$ & [2.19, 2.66]\\
+Cell centering & 66.58 & 58.33 & 69.95 & $+2.61$ & [2.37, 2.85]\\
+Cell $z$-score & 66.27 & 58.31 & 69.53 & $+2.31$ & [2.06, 2.55]\\
+Cell percentile & 66.58 & 58.35 & 69.95 & $+2.61$ & [2.37, 2.86]\\
+\bottomrule
+\end{tabular*}
+\caption{Agreement (\%) by raw tie status. $\Delta$ is the change from raw in percentage points (5,000 prompt resamples, fixed predictions).}
+\label{tab:pref}
+\end{table}
+
+Across 382,620 comparisons, CBC reduced agreement from 63.97\% to 63.45\% (Table~\ref{tab:pref}). Within each judge, offsets differed by less than one point, preserving the order of unequal integer ratings. The 111,149 raw ties account for the entire loss and most of the gain from cell centering. CBC lowered agreement in all three subsets. Excluding Gemini 3 Flash Preview and refitting reversed the effect ($+0.28$ points).
+
+\paragraph{Judge selection.}
+Within languages, all methods scored 66.01\% on 63,770 comparisons. Raw agreement was 66.43\% for negative offsets and 65.75\% otherwise. Offsets correlated weakly with double-centered agreement per item ($r=.109$). Using training labels to select judges per language instead of globally gained 0.83 points [0.51, 1.13] on held-out prompts. We averaged tied winners.
+
+\section{Do the Decisions Match the Evidence?}
+\label{sec:evidence}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{Correct decisions} & \multicolumn{2}{c}{Agreement (\%)}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Rule & Pass & Fail & Overall & Balanced\\
+\midrule
+Always fail & 0 & 320 & 41.7 & 50.0\\
+Always pass & 448 & 0 & 58.3 & 50.0\\
+\midrule
+Raw & 427 & 255 & \textbf{88.8} & \textbf{87.5}\\
+CBC & 384--386 & 229 & 79.8--80.1 & 78.6--78.9\\
+Conservative CBC & 411 & 248 & 85.8 & 84.6\\
+\bottomrule
+\end{tabular*}
+\caption{Original Study C. Each of 14 passing and 10 failing libraries contributes 32 decisions. Ranges cover all assignments of 17 missing verdicts.}
+\label{tab:tests}
+\end{table}
+
+\paragraph{Missing functions.}
+Of 159 required functions, 57 passed the examples and 102 were absent. A library passed if more than 25\% of its required functions passed. Both rules reduced agreement in both classes (Table~\ref{tab:tests}). Conservative CBC fixed four errors and introduced 27. The English switch corrected a false pass for parking fees but wrongly failed caf\'e orders.
+
+\paragraph{Faulty functions.}
+We reused all 15 libraries where changing one requirement could reverse the test decision. Two versions had identical function names. One barely passed. A one-line defect made the other fail. For example, a reversed parking interval returned a positive duration. We fixed the pairs before judging and kept the 25-task fit. Judges saw each version separately without tests.
+
+Success required passing the working version and failing the faulty one. Checking names alone would score zero. Over $15\times4\times8=480$ comparisons, raw scoring succeeded on 275--283, CBC on 230--234 and Conservative CBC on 255--261 across all assignments of 16 missing verdicts out of 6,144.
+
+Using the same assignments across rules, Conservative CBC had 19--23 fewer successes than raw (4.0--4.8 percentage points). The deficit persisted after omitting any one library. Across assignments, the outer 95\% bootstrap limits were 1.9 and 6.7 points (10,000 library resamples).
+
+\paragraph{When the judge was right.}
+Among 465 complete comparisons, Conservative CBC lost 21 raw successes and gained one (post hoc). In 19 of the 21 losses, every verdict on both versions matched the tests. After each of 25 calibration-task deletions, all 19 scores remained over one refitted standard error on the wrong side of 25. In 16 cases the full rule still switched every time.
+
+\paragraph{Human ratings.}
+Two readers rated requirements as met, unmet or unclear using code and, in B, tool traces. They agreed on 69/69 in A, 90/98 in B and 159/159 in C, including shared uncertainty. All ratings in A and C matched a prior model assessment. The forms did not confirm independent review.
+
+A case passes if readers jointly credit over 25\% of requirements. It fails if crediting all disputed or unclear items still leaves it at or below 25\%. Other cases remain open.
+
+All ten cases in A and all 11 resolved checkpoints in B failed. In A, raw and CBC each matched 403 of 480 pooled decisions and Conservative CBC matched 400. Across all eight assignments to B's three open checkpoints, CBC gained 18--24 matches over raw and Conservative CBC gained 12 of 448. Always failing beat CBC by at least 20. Readers and tests agreed on all 24 original libraries. Only tests assessed the new pairs.
+
+\section{Conclusion}
+Both rules reduced disagreement on held-out archive tasks but increased it on new code. A stable correction can still overturn an accurate judgment. Before reusing a correction, check the decisions it changes against independent evidence on recent tasks.
+
+\section*{Limitations}
+We chose the margin using the archive and pilot. Studies B and C used four judges and one review per condition. Code and review procedures changed together, so we cannot isolate their effects. The paired test covers single defects near one threshold. New languages require calibration data. The translated preference pairs lack bilingual labels.
+
+\section*{Ethical Considerations}
+
+Consequential reversals warrant human review. Both readers agreed to research use of their ratings and to sharing anonymous counts. We omit identities, comments and private traces. We use DevAI (MIT) and M-RewardBench's \mbox{AlpacaEval} subsets (CC BY-NC 4.0 per \citealp{gureja-etal-2025-rewardbench}).
+
+\clearpage
+\bibliography{references}
+\end{document}
